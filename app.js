@@ -3,7 +3,7 @@ let current=0,done={},round
 try{done=JSON.parse(localStorage.dsStudy||'{}')}catch{}
 function save(){try{localStorage.dsStudy=JSON.stringify(done)}catch{}}
 function popup(label,html){$('label').textContent=label;body.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
-function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','لا نطلب تسجيلًا أو اسمًا. تُحفظ علامات إتمام الدروس وأفضل نتيجة في هذا المتصفح فقط. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',contact?'للملاحظات على المحتوى، أرسل اسم الدرس ورقم الصفحة إلى <a class="teal" href="mailto:'+contact+'">'+contact+'</a>':'لإرسال ملاحظة، استخدم تعليقات قناة سهل وبسيط على يوتيوب مع ذكر اسم الدرس ورقم الصفحة.'][i])}
+function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','عند فتح الفيديو أو الكتاب يتصل المتصفح بموقع يوتيوب أو خادم كتاب الوزارة. لا نطلب تسجيلًا أو اسمًا. تُحفظ علامات إتمام الدروس وأفضل نتيجة في هذا المتصفح فقط. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',contact?'للملاحظات على المحتوى، أرسل اسم الدرس ورقم الصفحة إلى <a class="teal" href="mailto:'+contact+'">'+contact+'</a>':'لإرسال ملاحظة، استخدم تعليقات قناة سهل وبسيط على يوتيوب مع ذكر اسم الدرس ورقم الصفحة.'][i])}
 const initial=$('list')?.innerHTML
 const filters=['stage','grade','subject']
 if($("search")){filters.forEach((k,i)=>{let s=$(k);s.add(new Option(['كل المراحل','كل الصفوف','كل المواد'][i],''));new Set(books.map(b=>b[k])).forEach(v=>s.add(new Option(v,v)));s.onchange=render})
@@ -50,3 +50,40 @@ $('result').innerHTML='<article><strong>'+(k===1?'إجابة صحيحة':'الإ
 $('result').lastChild.focus()
 }
 study();window.addEventListener('pageshow',study)
+
+;(()=>{
+ const play=document.querySelector('[data-film]')
+ if(!play)return
+ function frame(box,url,title){
+  const f=document.createElement('iframe')
+  f.title=title
+  f.allowFullscreen=true
+  f.allow='autoplay; encrypted-media; picture-in-picture'
+  f.referrerPolicy='strict-origin-when-cross-origin'
+  f.src=url
+  box.append(f)
+ }
+ play.onclick=()=>{
+  const box=document.querySelector('#video')
+  const old=box.querySelector('iframe')
+  if(old)old.remove()
+  else frame(box,'https://www.youtube-nocookie.com/embed/'+play.dataset.film+'?autoplay=1',play.textContent)
+  play.dataset.caption ||= play.textContent
+  play.textContent=old?play.dataset.caption:'إغلاق الفيديو'
+ }
+ const select=document.querySelector('#evaluations select')
+ if(!select)return
+ const link=document.querySelector('#bookLink'),show=document.querySelector('#showBook'),reader=document.querySelector('#reader')
+ let opened=false
+ function render(){
+  const n=select.value
+  document.querySelectorAll('.solutions').forEach(s=>s.hidden=s.id!=='p'+n)
+  link.hash='page='+n+'&view=FitH'
+  reader.replaceChildren()
+  if(opened)frame(reader,link.href,'كتاب التقييمات صفحة '+n)
+  show.textContent=opened?'إغلاق الكتاب':'عرض الأسئلة هنا'
+ }
+ select.onchange=render
+ show.onclick=()=>{opened=!opened;render()}
+ render()
+})()
