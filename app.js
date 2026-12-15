@@ -3,7 +3,7 @@ let current=0,done={},round
 try{done=JSON.parse(localStorage.dsStudy||'{}')}catch{}
 function save(){try{localStorage.dsStudy=JSON.stringify(done)}catch{}}
 function popup(label,html){$('label').textContent=label;body.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
-function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','عند فتح الفيديو أو الكتاب يتصل المتصفح بموقع يوتيوب أو خادم كتاب الوزارة. لا نطلب تسجيلًا أو اسمًا. تُحفظ علامات إتمام الدروس وأفضل نتيجة في هذا المتصفح فقط. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',contact?'للملاحظات على المحتوى، أرسل اسم الدرس ورقم الصفحة إلى <a class="teal" href="mailto:'+contact+'">'+contact+'</a>':'لإرسال ملاحظة، استخدم تعليقات قناة سهل وبسيط على يوتيوب مع ذكر اسم الدرس ورقم الصفحة.'][i])}
+function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','تُحمّل أسئلة التقييمات تلقائيًا من خادم كتاب الوزارة، ويتصل المتصفح بيوتيوب عند تشغيل الفيديو. لا نطلب تسجيلًا أو اسمًا. تُحفظ علامات إتمام الدروس وأفضل نتيجة في هذا المتصفح فقط. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',contact?'للملاحظات على المحتوى، أرسل اسم الدرس ورقم الصفحة إلى <a class="teal" href="mailto:'+contact+'">'+contact+'</a>':'لإرسال ملاحظة، استخدم تعليقات قناة سهل وبسيط على يوتيوب مع ذكر اسم الدرس ورقم الصفحة.'][i])}
 const initial=$('list')?.innerHTML
 const filters=['stage','grade','subject']
 if($("search")){filters.forEach((k,i)=>{let s=$(k);s.add(new Option(['كل المراحل','كل الصفوف','كل المواد'][i],''));new Set(books.map(b=>b[k])).forEach(v=>s.add(new Option(v,v)));s.onchange=render})
@@ -74,7 +74,7 @@ study();window.addEventListener('pageshow',study)
  const select=document.querySelector('#evaluations select')
  if(!select)return
  const link=document.querySelector('#bookLink'),show=document.querySelector('#showBook'),reader=document.querySelector('#reader')
- let opened=false
+ let opened=true
  function render(){
   const n=select.value
   document.querySelectorAll('.solutions').forEach(s=>s.hidden=s.id!=='p'+n)
@@ -83,7 +83,7 @@ study();window.addEventListener('pageshow',study)
   if(opened)frame(reader,link.href,'كتاب التقييمات صفحة '+n)
   show.textContent=opened?'إغلاق الكتاب':'عرض الأسئلة هنا'
  }
- select.onchange=render
+ select.onchange=()=>{opened=true;render()}
  show.onclick=()=>{opened=!opened;render()}
  render()
 })()
