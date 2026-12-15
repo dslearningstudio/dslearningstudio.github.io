@@ -20,7 +20,7 @@ return '<div class="book"><div class="cover"><img src="'+b.cover+'" alt="غلا�
 }).join('')||'<article>لم نجد نتيجة. جرّب اسم درس آخر أو <button class="teal" onclick="clearAll()">اعرض الكل</button></article>'
 }
 function clearAll(){filters.concat('search').forEach(k=>$(k).value='');render()}
-function selectBook(i){location.href=i?'arabic.html':'history.html'}
+function selectBook(i){location.href=i===2?'arabic.html#branches':i?'arabic.html':'history.html'}
 function key(n){return books[current].color+'-'+n}
 function study(){window.arProgress?.();
  const mark=$('mark')
@@ -87,3 +87,8 @@ study();window.addEventListener('pageshow',study)
  show.onclick=()=>{opened=!opened;render()}
  render()
 })()
+
+;function progressLit(){
+document.querySelectorAll('[data-lit]').forEach(el=>el.firstChild.textContent=done['lit'+el.dataset.lit]?'✓':num(+el.dataset.lit+1))
+let btn=$('litDone');if(btn){let key='lit'+btn.dataset.n;btn.textContent=done[key]?'إلغاء علامة الإتمام':'أنهيت الدرس ✓';btn.onclick=()=>{done[key]=!done[key];save();progressLit()}}}
+addEventListener('pageshow',progressLit);progressLit()
