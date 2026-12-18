@@ -7,7 +7,7 @@ function save(){try{if(run)localStorage.setItem(key,JSON.stringify(run));else lo
 function render(s,top=true){app.innerHTML=s;if(top)scrollTo(0,0)}
 function home(k=0,open=false){
  book=k
- let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">اختر الكتاب ثم الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
+ let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">اختر الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
  content+='<div class="choose">'+books.map((s,i)=>button(s,'home('+i+')',i===k?'active':'')).join('')+'</div>'
  content+=Object.entries(catalog[k]).map(([u,ls],i)=>'<details '+(i===0&&open?'open':'')+'><summary>'+esc(u)+'</summary>'+ls.map((s,j)=>{
  const ok=k===0&&i===0&&j<3
@@ -59,7 +59,9 @@ function result(){
  })
  render(s)
 }
-if(!run)home();else if(run.finished)result();else{draw();watch()}
+const chosen=['basics','essentials','advanced'].indexOf(new URLSearchParams(location.search).get('book'))
+if(chosen>=0 && (!run||run.finished))home(chosen,true)
+else if(!run)home();else if(run.finished)result();else{draw();watch()}
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 
 function zoomCover(i){const d=document.getElementById('zoom');d.querySelector('img').src='est'+i+'.jpg';d.showModal()}
