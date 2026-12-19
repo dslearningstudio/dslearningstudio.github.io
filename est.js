@@ -1,4 +1,4 @@
-const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',key='dsEstPractice1'
+const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',key='dsEstExtraV1'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(s,fn,cls='',attr='')=>'<button class="'+cls+'" onclick="'+fn+'" '+attr+'>'+s+'</button>'
 let run=null,id=null,book=0
@@ -7,7 +7,7 @@ function save(){try{if(run)localStorage.setItem(key,JSON.stringify(run));else lo
 function render(s,top=true){app.innerHTML=s;if(top)scrollTo(0,0)}
 function home(k=0,open=false){
  book=k
- let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">اختر الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
+ let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">دي أسئلة إضافية بأرقام مختلفة عن الكتاب. اختر الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
  content+='<div class="choose">'+books.map((s,i)=>button(s,'home('+i+')',i===k?'active':'')).join('')+'</div>'
  content+=Object.entries(catalog[k]).map(([u,ls],i)=>'<details '+(i===0&&open?'open':'')+'><summary>'+esc(u)+'</summary>'+ls.map((s,j)=>{
  const ok=k===0&&i===0&&j<3
@@ -20,7 +20,7 @@ function list(c,l){return l===-1?sets[c].flat():sets[c][l]}
 function label(c,i){return c===2&&i===3?levels[4]:levels[i]}
 function pick(c,l=0){
  let n=list(c,l).length
- render(button('← All units','home(0,true)')+'<div class="panel"><small>BASICS    /    UNIT 1    /    CHAPTER '+(c+1)+'</small><h2>'+esc(names[c])+'</h2><div class="actions">'+[...sets[c].map((_,i)=>i),-1].map(i=>button(i===-1?'Full chapter':label(c,i),'pick('+c+','+i+')',i===l?'active':'')).join('')+'</div><hr><h2>'+n+' questions · '+n*1.5+' minutes</h2><p>90 seconds per question on average. You can skip, flag and revisit questions until you submit.</p><p dir="rtl">الوقت مستمر حتى لو أغلقت الصفحة. عند انتهاء الوقت تُصحَّح إجاباتك تلقائيًا. الأسئلة المتروكة بدون درجات.</p>'+button('ابدأ الحل  ·  Start test','begin('+c+','+l+')','start')+'</div>')
+ render(button('← All units','home(0,true)')+'<div class="panel"><small>EXTRA PRACTICE    /    UNIT 1    /    CHAPTER '+(c+1)+'</small><h2>'+esc(names[c])+'</h2><div class="actions">'+[...sets[c].map((_,i)=>i),-1].map(i=>button(i===-1?'Full chapter':label(c,i),'pick('+c+','+i+')',i===l?'active':'')).join('')+'</div><hr><h2>'+n+' questions · '+n*1.5+' minutes</h2><p>Extra practice • 90 seconds per question on average. You can skip, flag and revisit questions until you submit.</p><p dir="rtl">الوقت مستمر حتى لو أغلقت الصفحة. عند انتهاء الوقت تُصحَّح إجاباتك تلقائيًا. الأسئلة المتروكة بدون درجات.</p>'+button('ابدأ الحل  ·  Start test','begin('+c+','+l+')','start')+'</div>')
 }
 function begin(c,l){
  let n=list(c,l).length
@@ -55,7 +55,7 @@ function result(){
  let s='<div class="panel"><small>'+(timeout?'TIME IS UP':'TEST SUBMITTED')+'</small><h2>'+esc(names[c])+'</h2><h1>'+score+' / '+qs.length+' · '+Math.round(100*score/qs.length)+'%</h1><p>Skipped: '+a.filter(x=>x===null).length+'</p><div class="actions">'+button('Try again','leave(true)','start')+button('All lessons','leave(false)')+'</div></div><h2>Review answers</h2>'
  qs.forEach((q,i)=>{
  let good=a[i]===q[2]
- s+='<details><summary class="'+(good?'good':'bad')+'">'+(i+1)+'. '+(good?'Correct':a[i]===null?'Skipped':'Incorrect')+' · Book p. '+q[3]+'</summary><div style="padding:18px">'+esc(q[0])+fig(q)+'<br>Your answer: '+(a[i]===null?'—':abc[a[i]]+' · '+esc(q[1][a[i]]))+'<br><strong class="good">Correct: '+abc[q[2]]+' · '+esc(q[1][q[2]])+'</strong>'+(q[5]?'<p>'+esc(q[5])+'</p>':'')+'</div></details>'
+ s+='<details><summary class="'+(good?'good':'bad')+'">'+(i+1)+'. '+(good?'Correct':a[i]===null?'Skipped':'Incorrect')+' · Web practice #'+q[3]+'</summary><div style="padding:18px">'+esc(q[0])+fig(q)+'<br>Your answer: '+(a[i]===null?'—':abc[a[i]]+' · '+esc(q[1][a[i]]))+'<br><strong class="good">Correct: '+abc[q[2]]+' · '+esc(q[1][q[2]])+'</strong>'+(q[5]?'<p>'+esc(q[5])+'</p>':'')+'</div></details>'
  })
  render(s)
 }
