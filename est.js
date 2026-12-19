@@ -1,4 +1,4 @@
-const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',key='dsEstExtraV1'
+const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=[90,80,66];let key='dsPractice-'+dsUser()
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(s,fn,cls='',attr='')=>'<button class="'+cls+'" onclick="'+fn+'" '+attr+'>'+s+'</button>'
 let run=null,id=null,book=0
@@ -11,7 +11,7 @@ function home(k=0,open=false){
  content+='<div class="choose">'+books.map((s,i)=>button(s,'home('+i+')',i===k?'active':'')).join('')+'</div>'
  content+=Object.entries(catalog[k]).map(([u,ls],i)=>'<details '+(i===0&&open?'open':'')+'><summary>'+esc(u)+'</summary>'+ls.map((s,j)=>{
  const ok=k===0&&i===0&&j<3
- return button('<span>'+u.split(' ')[1]+'.'+(j+1)+'</span>'+esc(s)+'<span>'+(ok?sets[j].flat().length+' Q →':'قريبًا')+'</span>',ok?'pick('+j+')':'','lesson',ok?'':'disabled')
+ return button('<span>'+u.split(' ')[1]+'.'+(j+1)+'</span>'+esc(s)+'<span>'+(ok?counts[j]+' Q →':'قريبًا')+'</span>',ok?'pick('+j+')':'','lesson',ok?'':'disabled')
  }).join('')+'</details>').join('')
  content+='<div class="shop"><small>DS LEARNING STUDIO</small><h2>EST I Math Prep Series</h2>'+[0,3].map(offset=>'<section class="edition"><h3 dir="rtl">'+(offset?'نسخة أمازون الورقية':'نسخة الطباعة المنزلية')+'</h3><small>'+(offset?'Amazon · Paperback':'Printable PDF')+'</small><div class="shelf">'+books.map((title,j)=>'<button class="mock" onclick="zoomCover('+(offset+j)+')"><span class="book3"><img alt="EST I Math '+title+'" src="est'+(offset+j)+'.jpg"></span>'+title+'</button>').join('')+'</div>'+(offset?'':'<p dir="rtl">الكتب الثلاثة متاحة للشراء كملفات PDF قابلة للطباعة.</p>')+'</section>').join('')+'<dialog id="zoom"><button onclick="this.parentNode.close()">إغلاق ×</button><img alt="Book cover"></dialog></div>'
  render(content)
@@ -19,6 +19,7 @@ function home(k=0,open=false){
 function list(c,l){return l===-1?sets[c].flat():sets[c][l]}
 function label(c,i){return c===2&&i===3?levels[4]:levels[i]}
 function pick(c,l=0){
+ if(!sets)return dsAccess('est.json',(data,uid)=>{sets=data;key='dsPractice-'+uid;pick(c,l)},{est:c})
  let n=list(c,l).length
  render(button('← All units','home(0,true)')+'<div class="panel"><small>EXTRA PRACTICE    /    UNIT 1    /    CHAPTER '+(c+1)+'</small><h2>'+esc(names[c])+'</h2><div class="actions">'+[...sets[c].map((_,i)=>i),-1].map(i=>button(i===-1?'Full chapter':label(c,i),'pick('+c+','+i+')',i===l?'active':'')).join('')+'</div><hr><h2>'+n+' questions · '+n*1.5+' minutes</h2><p>Extra practice • 90 seconds per question on average. You can skip, flag and revisit questions until you submit.</p><p dir="rtl">الوقت مستمر حتى لو أغلقت الصفحة. عند انتهاء الوقت تُصحَّح إجاباتك تلقائيًا. الأسئلة المتروكة بدون درجات.</p>'+button('ابدأ الحل  ·  Start test','begin('+c+','+l+')','start')+'</div>')
 }
@@ -61,7 +62,9 @@ function result(){
 }
 const chosen=['basics','essentials','advanced'].indexOf(new URLSearchParams(location.search).get('book'))
 if(chosen>=0 && (!run||run.finished))home(chosen,true)
-else if(!run)home();else if(run.finished)result();else{draw();watch()}
+else if(!run)home();else{
+ home();dsAccess('est.json',(data,uid)=>{sets=data;if(key!=='dsPractice-'+uid){key='dsPractice-'+uid;run=null;home();return}if(run.finished)result();else{draw();watch()}})
+}
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 
 function zoomCover(i){const d=document.getElementById('zoom');d.querySelector('img').src='est'+i+'.jpg';d.showModal()}

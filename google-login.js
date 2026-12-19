@@ -45,6 +45,9 @@ async function startGoogle(){
  const verifier=encode(crypto.getRandomValues(new Uint8Array(48)))
  const challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))
  sessionStorage.setItem(verifyKey,verifier)
+ sessionStorage.removeItem('ds-return')
+ if(pending&&pending.action)sessionStorage.setItem('ds-resume',JSON.stringify(pending.action))
+ else sessionStorage.removeItem('ds-resume')
  sessionStorage.setItem(backKey,location.pathname+location.search+location.hash)
  const next=new URL(url+'/auth/v1/authorize')
  next.search=new URLSearchParams({provider:'google',redirect_to:location.origin+callback,code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'})
@@ -71,11 +74,11 @@ async function finishGoogle(){
  const dest=new URL(back||callback,location.origin)
  if(dest.origin===location.origin&&dest.pathname!==callback&&/^\/[a-zA-Z0-9-]*([.]html)?$/.test(dest.pathname))sessionStorage.setItem('ds-return',dest.href)
  await openAccount()
- }catch{show('<h2>لم يكتمل تسجيل الدخول</h2>افتح صفحة الاختبار في نفس التبويب وتأكد من إعداد Google وروابط العودة في Supabase.<button type=submit>المحاولة مجددًا</button>',login)}
+ }catch{show('<h2>لم يكتمل تسجيل الدخول</h2>حاول مرة أخرى في نفس التبويب. إذا استمرت المشكلة تواصل مع سهل وبسيط.<button type=submit>المحاولة مجددًا</button>',login)}
 }
 async function load(){
  profile=(await (await request('/rest/v1/ds_members?select=*')).json())[0]
- if(profile&&pending)return proceed()
+ if(profile&&(pending||(location.pathname===callback&&sessionStorage.getItem("ds-return"))))return proceed()
  show(`<h2>بيانات الحساب</h2><bdi></bdi>
  <label>الاسم الأول لصاحب الحساب<input name=first_name required minlength=2 maxlength=45 pattern=".*\\S.*\\S.*"></label>
  <label>النظام الدراسي للطالب<select required name=curriculum><option value="">اختر النظام</option><option value=National>ناشيونال · National</option><option value=American>أمريكان · American</option></select></label>
@@ -99,15 +102,16 @@ async function proceed(){
  if(location.pathname===callback){
  const dest=sessionStorage.getItem('ds-return');sessionStorage.removeItem('ds-return')
  if(dest&&new URL(dest).origin===location.origin){location.replace(dest);return}
- document.getElementById('result').textContent='تم حفظ الحساب. اضغطي اختبار الوصول للتأكد من قراءة بنك الأسئلة.'
+ document.getElementById('result').textContent='تم حفظ الحساب. يمكنك العودة إلى الدروس.'
  }
 }
 async function openAccount(){
  if(!valid()){label();return login()}
  try{await load()}catch(e){show('<h2>تعذّر فتح الحساب أو الملف</h2><button type=submit>إعادة المحاولة</button>',openAccount);out.textContent=e.message}
 }
-window.dsAccess=(file,cb)=>{
+window.dsAccess=(file,cb,action)=>{
  pending=async()=>{const r=await request('/storage/v1/object/authenticated/ds-study/'+encodeURIComponent(file));await cb(file.endsWith('.json')?await r.json():await r.blob(),session.id)}
+ pending.action=action
  openAccount()
 }
 document.addEventListener('click',e=>{
@@ -118,7 +122,24 @@ document.addEventListener('click',e=>{
  dsAccess(name,blob=>{const a=document.createElement('a'),src=URL.createObjectURL(blob);a.href=src+u.hash
  if(link.hasAttribute('download'))a.download=name
  else {a.target='_self'}
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)})
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:link.hasAttribute('download')})
 },true)
+if(location.pathname!==callback&&valid()){
+ const saved=sessionStorage.getItem('ds-resume')
+ sessionStorage.removeItem('ds-resume')
+ if(saved)window.addEventListener('DOMContentLoaded',()=>{
+ const a=JSON.parse(saved)
+ if(a.pdf){
+ const l=document.createElement('a')
+ if(!/^DS-[a-zA-Z0-9-]+[.]pdf$/.test(a.pdf))return
+ l.href=a.pdf;l.hash=a.hash||'';if(a.download)l.download=a.pdf
+ l.textContent=a.download?'اضغط لتنزيل المذكرة':'افتح صفحة المذكرة'
+ l.style='display:block;color:#005757;font:bold 18px system-ui;padding:10px'
+ bar.append(l);l.onclick=()=>setTimeout(()=>l.remove(),1500)
+ }else if(a.est!==undefined&&typeof pick==='function'&&[0,1,2].includes(a.est))pick(a.est)
+ else if(a.history&&typeof quiz==='function')quiz(a.n??undefined,a.u)
+ else if(a.arabic)document.getElementById('loginAr')?.click()
+ },{once:true})
+}
 finishGoogle();window.dsUser=()=>valid()?session.id:null
 })()
