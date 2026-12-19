@@ -9,13 +9,29 @@ bar.innerHTML='<button style="font:bold 16px system-ui;color:#065d60;border:none
 document.body.prepend(bar)
 document.body.append(box)
 box.innerHTML=`<style>
-#ds-login{box-sizing:border-box;width:min(94vw,430px);max-height:92dvh;margin:auto;border:none;padding:24px;border-radius:20px;background:white;color:#0d3052;font:16px/1.65 system-ui;text-align:right;overflow:auto}
-#ds-login::backdrop{background:#04203acc}
-#ds-login :is(input:not([type=checkbox]),select,button){display:block;box-sizing:border-box;width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #a2b9c4;margin:6px 0;background:white;color:#123}
-#ds-login button{cursor:pointer;font-weight:bold}#ds-login button[type=submit]{background:#007674;color:white}
-#ds-login label{display:block;margin:10px 0}#ds-login input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
-#ds-login small{display:block;color:#346173}#ds-login h2{margin:8px 0;font-size:23px}#ds-login output{color:#993319}
-</style><button type="button" style="float:left;width:auto;padding:2px 12px" aria-label="إغلاق">×</button><b dir="ltr">DS Learning Studio</b><form></form><output role="alert"></output>`
+#ds-login{box-sizing:border-box;width:min(94vw,450px);max-width:94vw;max-height:91vh;max-height:91dvh;margin:auto;border:0;border-radius:20px;padding:clamp(15px,4vw,25px);background:#fff;color:#0c3255;font:16px/1.65 system-ui,Arial,sans-serif;text-align:right;overflow:auto;overscroll-behavior:contain;box-shadow:0 15px 66px #08284740}
+#ds-login::backdrop{background:#072843b8}
+#ds-login *{box-sizing:border-box;min-width:0;letter-spacing:normal}
+#ds-login .ds-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid #def0ed}
+#ds-login .ds-head b{direction:ltr;font-size:16px;display:flex;align-items:center;gap:8px}
+#ds-login .ds-head img{width:39px;height:39px;object-fit:contain}
+#ds-login button,#ds-login select,#ds-login input:not([type=checkbox]){display:block;flex:none;width:100%;font:inherit;line-height:1.45;padding:10px;border-radius:11px;border:1px solid #aec8ce;margin:5px 0;background:#fff;color:#103251}
+#ds-login button{cursor:pointer;font-weight:700;text-align:center}
+#ds-login .ds-head button{margin:0;width:38px;height:38px;line-height:1;font-size:23px;padding:0;background:#f1f7f7;border:none}
+#ds-login h2{font:700 clamp(21px,5vw,25px)/1.5 system-ui;margin:12px 0 5px;color:#103251}
+#ds-login p{margin:0 0 14px;font:inherit;color:#36576b}
+#ds-login form{margin:0;display:block}
+#ds-login label{display:block;margin:12px 0;font-weight:600}
+#ds-login label.ds-check{display:flex;align-items:flex-start;gap:10px;padding:11px;background:#f0f8f7;border-radius:12px;cursor:pointer;font-weight:500;line-height:1.65}
+#ds-login label.ds-check input[type=checkbox]{appearance:auto;flex:0 0 20px;min-width:20px;width:20px;max-width:20px;height:20px;margin:4px 0 0;padding:0;accent-color:#007674;cursor:pointer}
+#ds-login small{display:block;color:#446477;font:14px/1.7 system-ui;margin:12px 0}
+#ds-login bdi{direction:ltr;overflow-wrap:anywhere;color:#006963}
+#ds-login button[type=submit]{background:#007674;color:white;border:0;min-height:48px;margin:14px 0 0}
+#ds-login button:disabled{opacity:.8;cursor:wait}
+#ds-login output:not(:empty){display:block;color:#006963;text-align:center;padding-top:8px;font-size:15px}
+#ds-login output[data-error=yes]{color:#a12625}
+#ds-login :focus-visible{outline:3px solid #dca439;outline-offset:2px}
+</style><div class="ds-head"><b dir="ltr"><img src="logo.jpg" alt="">DS Learning Studio</b><button type="button" aria-label="إغلاق">×</button></div><form></form><output role="status" aria-live="polite"></output>`
 const form=box.querySelector('form'), out=box.querySelector('output')
 function reset(){session=profile=null;sessionStorage.removeItem(storageKey)}
 function valid(){if(session&&Date.now()>session.until)reset();return !!session}
@@ -34,10 +50,10 @@ async function request(path,data,method=data?'POST':'GET'){
  return r
 }
 function show(html,submit){
- out.textContent='';form.innerHTML=html
+ out.textContent='';out.dataset.error='no';form.innerHTML=html;box.scrollTop=0;box.setAttribute('aria-label',form.querySelector('h2')?.textContent||'حساب المذاكرة')
  if(!box.open)box.showModal()
- form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]');btn.disabled=true;out.textContent='جارٍ التنفيذ…'
- try{await submit(new FormData(form))}catch(err){out.textContent=err.message}finally{btn.disabled=false}}
+ form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]');btn.disabled=true;out.dataset.error='no';out.textContent=submit===startGoogle?'جارٍ فتح Google…':'جارٍ الحفظ…'
+ try{await submit(new FormData(form))}catch(err){out.dataset.error='yes';out.textContent=err.message}finally{btn.disabled=false}}
 }
 const backKey='ds-g-return',verifyKey='ds-pkce',callback='/google-test.html'
 function encode(bytes){return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
@@ -54,9 +70,10 @@ async function startGoogle(){
  location.assign(next.href)
 }
 function login(){
- show(`<h2>الدخول للمذاكرة</h2><label><input type=checkbox required> أنا طالب بالغ أو ولي أمر يستخدم حسابه الخاص لطالب قاصر.</label>
- <small>نستخدم الاسم والبريد الإلكتروني من Google لإعداد حساب المذاكرة عبر Supabase. نحتفظ ببيانات الحساب حتى طلب الحذف. العروض اختيارية. للتواصل <bdi></bdi></small>
- <button type=submit>متابعة باستخدام Google</button>`,startGoogle)
+ show(`<h2>تسجيل الدخول</h2><p>سجّل دخولك مجانًا لتحميل المذكرات وحلّ الاختبارات.</p>
+ <label class="ds-check"><input type=checkbox required><span>أنا طالب بالغ أو وليّ أمر أسجّل بحسابي لطالب قاصر.</span></label>
+ <button type=submit>المتابعة باستخدام Google</button>
+ <small>نستخدم اسمك وبريدك من Google لإنشاء حسابك على Supabase. الاشتراك في العروض اختياري. نحتفظ ببياناتك حتى تطلب حذف الحساب عبر <bdi></bdi></small>`,startGoogle)
  form.querySelector('bdi').textContent=contactEmail
 }
 async function finishGoogle(){
@@ -83,8 +100,8 @@ async function load(){
  <label>الاسم الأول لصاحب الحساب<input name=first_name required minlength=2 maxlength=45 pattern=".*\\S.*\\S.*"></label>
  <label>النظام الدراسي للطالب<select required name=curriculum><option value="">اختر النظام</option><option value=National>ناشيونال · National</option><option value=American>أمريكان · American</option></select></label>
  <label>صاحب البريد<select required name=adult_role><option value="">اختر</option><option value=guardian>ولي أمر الطالب</option><option value=adult>طالب بالغ</option></select></label>
- <label><input type=checkbox name=agreed required> أوافق على حفظ بيانات الحساب لتقديم خدمات المذاكرة، وبصفتي ولي الأمر أوافق على استخدام الطالب القاصر للخدمة إن كان الحساب له.</label>
- <label><input type=checkbox name=offers> أرغب في تلقي عروض كتب DS Learning Studio بالبريد الإلكتروني (اختياري).</label>
+ <label class="ds-check"><input type=checkbox name=agreed required><span>أوافق على حفظ بيانات حسابي للمذاكرة، وعلى استخدام الطالب القاصر للخدمة إذا كنت وليّ أمره.</span></label>
+ <label class="ds-check"><input type=checkbox name=offers><span>أرغب في تلقي عروض الكتب بالبريد الإلكتروني (اختياري).</span></label>
  <small>يمكنك إلغاء العروض بإزالة العلامة والحفظ. لطلب حذف الحساب <bdi id=delmail></bdi></small>
  <button type=submit>حفظ ومتابعة</button><button type=button>تسجيل الخروج</button>`,async f=>{
  const row={first_name:f.get('first_name').trim(),curriculum:f.get('curriculum'),adult_role:f.get('adult_role'),agreed:true,offers:f.has('offers')}
@@ -107,7 +124,7 @@ async function proceed(){
 }
 async function openAccount(){
  if(!valid()){label();return login()}
- try{await load()}catch(e){show('<h2>تعذّر فتح الحساب أو الملف</h2><button type=submit>إعادة المحاولة</button>',openAccount);out.textContent=e.message}
+ try{await load()}catch(e){show('<h2>تعذّر فتح الحساب أو الملف</h2><button type=submit>إعادة المحاولة</button>',openAccount);out.dataset.error='yes';out.textContent=e.message}
 }
 window.dsAccess=(file,cb,action)=>{
  pending=async()=>{const r=await request('/storage/v1/object/authenticated/ds-study/'+encodeURIComponent(file));await cb(file.endsWith('.json')?await r.json():await r.blob(),session.id)}
