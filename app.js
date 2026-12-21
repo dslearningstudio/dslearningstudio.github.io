@@ -1,5 +1,6 @@
 (()=>{
 const url='https://ollmfnghobktgwxgiyuw.supabase.co', api='sb_publishable_WK2y7rNgmQrXIYA3oAxPVw_OrTXlpQc', contactEmail='sahlwebaseet.edu@gmail.com'
+const cacheName='ds-notes-v1'
 const storageKey='ds-google-v1'
 let session=JSON.parse(sessionStorage.getItem(storageKey)||'null'), pending, profile
 const box=document.createElement('dialog'), bar=document.createElement('div')
@@ -33,7 +34,7 @@ box.innerHTML=`<style>
 #ds-login :focus-visible{outline:3px solid #dca439;outline-offset:2px}
 </style><div class="ds-head"><b dir="ltr"><img src="logo.jpg" alt="">DS Learning Studio</b><button type="button" aria-label="إغلاق">×</button></div><form></form><output role="status" aria-live="polite"></output>`
 const form=box.querySelector('form'), out=box.querySelector('output')
-function reset(){session=profile=null;sessionStorage.removeItem(storageKey)}
+function reset(){if(window.caches)caches.delete(cacheName).catch(()=>{});session=profile=null;sessionStorage.removeItem(storageKey)}
 function valid(){if(session&&Date.now()>session.until)reset();return !!session}
 function label(){bar.firstChild.textContent=valid()?'حسابي · تفضيلات العروض':'تسجيل الدخول مجانًا'}
 label()
@@ -126,6 +127,37 @@ async function openAccount(){
  if(!valid()){label();return login()}
  try{await load()}catch(e){show('<h2>تعذّر فتح الحساب أو الملف</h2><button type=submit>إعادة المحاولة</button>',openAccount);out.dataset.error='yes';out.textContent=e.message}
 }
+const hint=document.createElement('link');hint.rel='preconnect';hint.href=url;hint.crossOrigin='anonymous';document.head.append(hint)
+
+async function readPdf(file,owner,loadFile){
+ const id=location.origin+'/_ds-notes/'+encodeURIComponent(owner)+'/'+file
+ let cache
+ try{
+ cache=await caches.open(cacheName)
+ const stored=await cache.match(id)
+ if(stored&&Number(stored.headers.get('ds-until'))>Date.now())return await stored.blob()
+ }catch{}
+ const r=await loadFile()
+ if(r.status===409)return null
+ if(!r.ok)throw Error('تعذّر تحميل المذكرة')
+ const blob=await r.blob()
+ if(await blob.slice(0,5).text()!=='%PDF-')throw Error('ملف غير صالح')
+ if(cache)try{
+ await cache.put(id,new Response(blob,{headers:{'Content-Type':'application/pdf','ds-until':String(Date.now()+1800000)}}))
+ }catch{}
+ return blob
+}
+async function cleanPdfs(){
+ try{
+ const cache=await caches.open(cacheName)
+ for(const key of await cache.keys()){
+ const found=await cache.match(key)
+ if(found&&Number(found.headers.get('ds-until'))<=Date.now())await cache.delete(key)
+ }
+ }catch{}
+}
+cleanPdfs()
+
 let busy=false
 function cookie(name){return document.cookie.split('; ').find(s=>s.startsWith(name+'='))?.slice(name.length+1)||''}
 function store(name,val){document.cookie=name+'='+val+'; Path=/; Max-Age=15552000; Secure; SameSite=Lax'}
@@ -142,16 +174,23 @@ async function trial(file,cb,a){
  const pdf=file.endsWith('.pdf')
  const msg=document.createElement('div')
  msg.setAttribute('role','status');msg.textContent='جارٍ الفتح…';msg.style='position:fixed;inset:auto 10% 12px;background:#123855;color:white;padding:12px;text-align:center;z-index:99999;border-radius:12px'
- document.body.append(msg)
+ if(!pdf||!document.querySelector('.links [aria-busy]'))document.body.append(msg)
  const gate=()=>{login();form.querySelector('h2').textContent='كمّل مذاكرتك مجانًا';form.querySelector('p').textContent=pdf?'فتحت مذكرتين. سجّل بجوجل لفتح المذكرة الثالثة وباقي المذكرات.':'بدأت اختبارين. سجّل بجوجل علشان تكمّل اختباراتك مجانًا.'}
  try{
  const v=visitor(),read=cookie('dsRead').split(',').filter(Boolean),count=+cookie('dsTests')||0
  if(pdf?read.length>=2&&!read.includes(file):count>=2&&!a.resume)return gate()
  const attempt=a.resume||crypto.randomUUID()
- const r=await fetch(url+'/functions/v1/ds-guest',{method:'POST',headers:{apikey:api,'Content-Type':'application/json'},body:JSON.stringify({file,v,a,attempt})})
+ const getFile=()=>fetch(url+'/functions/v1/ds-guest',{method:'POST',headers:{apikey:api,'Content-Type':'application/json'},body:JSON.stringify({file,v,a,attempt})})
+ let data
+ if(pdf){
+ data=await readPdf(file,'guest-'+v,getFile)
+ if(!data)return gate()
+ }else{
+ const r=await getFile()
  if(r.status===409)return gate()
  if(!r.ok)throw Error()
- const data=pdf?await r.blob():await r.json()
+ data=await r.json()
+ }
  if(pdf){if(!read.includes(file))store('dsRead',[...read,file].join(','))}
  else if(!a.resume)store('dsTests',String(count+1))
  pending=null
@@ -162,19 +201,24 @@ async function trial(file,cb,a){
 }
 
 window.dsAccess=(file,cb,action={})=>{
- pending=async()=>{const r=await request('/storage/v1/object/authenticated/ds-study/'+encodeURIComponent(file));await cb(file.endsWith('.json')?await r.json():await r.blob(),session.id)}
+ pending=async()=>{const getFile=()=>request('/storage/v1/object/authenticated/ds-study/'+encodeURIComponent(file));await cb(file.endsWith('.json')?await (await getFile()).json():await readPdf(file,session.id,getFile),session.id)}
  pending.action=action
  if(!valid())return trial(file,cb,action)
- openAccount()
+ return openAccount()
 }
-document.addEventListener('click',e=>{
+let opening=false
+document.addEventListener('click',async e=>{
  const link=e.target.closest('a[href]');if(!link)return
  const u=new URL(link.href),name=u.pathname.split('/').pop().replace('-Print.pdf','-Color.pdf')
  if(!/^DS-[\w-]+\.pdf$/i.test(name))return
  e.preventDefault();e.stopImmediatePropagation()
- dsAccess(name,blob=>{const a=document.createElement('a'),src=URL.createObjectURL(blob);a.href=src+u.hash
+ if(opening||busy)return
+ opening=true
+ const card=link.closest('.ds-card .links'),before=link.textContent
+ if(card){link.setAttribute('aria-busy','true');link.textContent='جارٍ الفتح…'}
+ try{await dsAccess(name,blob=>{const a=document.createElement('a'),src=URL.createObjectURL(blob);a.href=src+u.hash
  a.target='_self'
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:false})
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:false})}finally{opening=false;if(card){link.removeAttribute('aria-busy');link.textContent=before}}
 },true)
 if(location.pathname!==callback&&valid()){
  const saved=sessionStorage.getItem('ds-resume')
@@ -315,7 +359,54 @@ let current=0,done={},round
 try{done=JSON.parse(localStorage.dsStudy||'{}')}catch{}
 function save(){try{localStorage.dsStudy=JSON.stringify(done)}catch{}}
 function popup(label,html){$('label').textContent=label;body.innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
-function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','تُحمّل أسئلة التقييمات تلقائيًا من خادم كتاب الوزارة، ويتصل المتصفح بيوتيوب عند تشغيل الفيديو. لا نطلب تسجيلًا أو اسمًا. تُحفظ علامات إتمام الدروس وأفضل نتيجة في هذا المتصفح فقط. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',"<div dir=\"rtl\" style=\"text-align:center;padding:12px 4px;line-height:1.8\"><p>عندك سؤال أو ملاحظة؟ لو بتسأل عن مذكرة، اكتب اسم الدرس ورقم الصفحة.</p><a href=\"mailto:sahlwebaseet.edu@gmail.com\" style=\"display:inline-block;background:#007675;color:white;border-radius:12px;padding:10px 18px;font:bold 16px system-ui;text-decoration:none\">إرسال رسالة إلى سهل وبسيط</a><div dir=\"ltr\" style=\"margin-top:10px;overflow-wrap:anywhere;user-select:all;font:16px Arial\">sahlwebaseet.edu@gmail.com</div></div>"][i])}
+function info(i){popup(['عن المنصة','الخصوصية','تواصل معنا'][i],['سهل وبسيط من DS Learning Studio. مكتبة مجانية لمراجعة الدروس بالقراءة والأسئلة القصيرة. راجع كتاب المدرسة للتفاصيل والتدريبات المقررة.','تُحمّل أسئلة التقييمات تلقائيًا من خادم كتاب الوزارة، ويتصل المتصفح بيوتيوب عند تشغيل الفيديو. نستخدم ملفات تعريف الارتباط لحفظ استخدام الزائر، ونحتفظ بنسخة مؤقتة من المذكرة على جهازك لتسريع فتحها. عند التسجيل نستخدم اسمك وبريدك من Google. قد تسجّل الاستضافة بيانات الاتصال الفنية. <br><button class="btn" onclick="done={};save();study();modal.close()">مسح تقدّمي</button>',"<div dir=\"rtl\" style=\"text-align:center;padding:12px 4px;line-height:1.8\"><p>عندك سؤال أو ملاحظة؟ لو بتسأل عن مذكرة، اكتب اسم الدرس ورقم الصفحة.</p><a href=\"mailto:sahlwebaseet.edu@gmail.com\" style=\"display:inline-block;background:#007675;color:white;border-radius:12px;padding:10px 18px;font:bold 16px system-ui;text-decoration:none\">إرسال رسالة إلى سهل وبسيط</a><div dir=\"ltr\" style=\"margin-top:10px;overflow-wrap:anywhere;user-select:all;font:16px Arial\">sahlwebaseet.edu@gmail.com</div></div>"][i])}
+const design=document.createElement('style')
+design.textContent=`
+.book.ds-card{display:grid;grid-template-columns:140px minmax(0,1fr) 184px;gap:24px;align-items:center;padding:22px;margin:16px 0}
+.ds-card .cover{box-sizing:border-box;width:100%;height:166px;padding:10px;display:grid;place-items:center}
+.ds-card .cover img{display:block;width:100%;height:146px;object-fit:contain}
+.ds-card>div:nth-child(2){min-width:0;text-align:right;line-height:1.75}
+.ds-card h2{font-size:23px;line-height:1.5;margin:4px 0}
+.ds-card .sub{font-size:14px;margin:0 0 6px}
+.ds-card .links{display:block;width:100%;margin:0;grid-column:auto}
+.ds-card .links a.btn{box-sizing:border-box;display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;padding:10px 8px;white-space:nowrap;font-size:16px}
+.ds-card .links a.btn:focus-visible{outline:3px solid #edae3c;outline-offset:3px}
+.ds-card .links a.btn[aria-busy=true]{cursor:progress;gap:8px}
+.ds-card .links a.btn[aria-busy=true]::before{content:"";display:block;width:15px;height:15px;border-radius:50%;border:2px solid #ffffff66;border-top-color:white;animation:ds-spin .75s linear infinite}
+@keyframes ds-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ds-card .links a.btn[aria-busy=true]::before{animation:none}}
+@media(max-width:820px){
+.book.ds-card{grid-template-columns:clamp(68px,22vw,108px) minmax(0,1fr);padding:14px;gap:12px}
+.ds-card .cover{height:auto;aspect-ratio:3/4;padding:5px}
+.ds-card .cover img{height:auto;max-height:140px;aspect-ratio:1/1.414}
+.ds-card .links{grid-column:1/-1}
+.ds-card>div:nth-child(2){min-height:155px}
+.ds-card h2{font-size:18px}
+.ds-card .sub,.ds-card .teal{font-size:13px;white-space:normal}
+.ds-card a.teal{display:block;white-space:normal}
+.ds-card .teal+span{display:none}
+}`
+document.head.append(design)
+function layoutBooks(){
+ const series=document.querySelector('#library>h2')
+ if(series)series.textContent='خطة الإنقاذ السريع'
+ const names={Arabi:'مراجعة اللغة العربية',Nahw:'مراجعة النحو',History:'مراجعة التاريخ'}
+ for(const card of document.querySelectorAll('.book:not(.ds-card)')){
+ const link=card.querySelector('.links a[href*="-Color.pdf"]')
+ const code=link?.pathname.match(/DS-(Arabi|Nahw|History)-Color\.pdf$/)?.[1]
+ if(!code)continue
+ card.classList.add('ds-card')
+ const title=card.querySelector('h2')
+ if(title)title.textContent=names[code]
+ card.querySelectorAll('.links a[href*="-Print.pdf"]').forEach(x=>x.remove())
+ link.removeAttribute('download');link.textContent='عرض المذكرة PDF'
+ link.setAttribute('aria-label','عرض المذكرة PDF — '+names[code])
+ }
+}
+layoutBooks()
+const library=document.getElementById('list')
+if(library)new MutationObserver(layoutBooks).observe(library,{childList:true})
+
 const initial=$('list')?.innerHTML
 const filters=['stage','grade','subject']
 if($("search")){filters.forEach((k,i)=>{let s=$(k);s.add(new Option(['كل المراحل','كل الصفوف','كل المواد'][i],''));new Set(books.map(b=>b[k])).forEach(v=>s.add(new Option(v,v)));s.onchange=render})
