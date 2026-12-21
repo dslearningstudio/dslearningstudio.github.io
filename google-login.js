@@ -194,6 +194,15 @@ if(location.pathname!==callback&&valid()){
  },{once:true})
 }
 function guestMode(){
+ const footer=document.querySelector('footer')
+ if(footer&&!footer.textContent.includes('تواصل معنا')){
+ const details=document.createElement('details')
+ details.dir='rtl'
+ details.style='margin:12px auto;max-width:420px;text-align:center;font:16px system-ui'
+ details.innerHTML="<summary style=\"cursor:pointer;font-weight:bold;padding:8px\">تواصل معنا</summary><div dir=\"rtl\" style=\"text-align:center;padding:12px 4px;line-height:1.8\"><p>عندك سؤال أو ملاحظة؟ لو بتسأل عن مذكرة، اكتب اسم الدرس ورقم الصفحة.</p><a href=\"mailto:sahlwebaseet.edu@gmail.com\" style=\"display:inline-block;background:#007675;color:white;border-radius:12px;padding:10px 18px;font:bold 16px system-ui;text-decoration:none\">إرسال رسالة إلى سهل وبسيط</a><div dir=\"ltr\" style=\"margin-top:10px;overflow-wrap:anywhere;user-select:all;font:16px Arial\">sahlwebaseet.edu@gmail.com</div></div>"
+ footer.append(details)
+ }
+ 
  if(location.pathname.endsWith('/google-test.html'))return
 
  const title=['سباق الحساب','ذاكرة الأشكال','صيّاد الأخطاء','رتّب التاريخ']
