@@ -217,7 +217,7 @@ function guestMode(){
  if(!valid()){
   bar.firstChild.hidden=true
   bar.firstChild.style.display='none'
-  const slogan=document.createElement('span');slogan.textContent='مذكرتان واختباران بدون تسجيل';bar.append(slogan)
+  if(matchMedia('(min-width:1261px)').matches&&bar.children.length===2)bar.style.padding='0'
   const account=document.createElement('button')
   account.textContent='دخول الأعضاء';account.style='border:0;background:none;color:#43606b;font:14px system-ui;cursor:pointer;padding:8px'
   const foot=document.querySelector('footer')||document.body
