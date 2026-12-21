@@ -70,7 +70,7 @@ async function startGoogle(){
  location.assign(next.href)
 }
 function login(){
- show(`<h2>تسجيل الدخول</h2><p>الحساب المجاني يفتح النسخ الكاملة للمذكرات والاختبارات. تقدر تقفل النافذة وتكمّل كزائر.</p>
+ show(`<h2>تسجيل الدخول</h2><p>سجّل بحساب Google للوصول لكل المذكرات والاختبارات.</p>
  <label class="ds-check"><input type=checkbox required><span>أنا طالب بالغ أو وليّ أمر أسجّل بحسابي لطالب قاصر.</span></label>
  <button type=submit>المتابعة باستخدام Google</button>
  <small>نستخدم اسمك وبريدك من Google لإنشاء حسابك على Supabase. الاشتراك في العروض اختياري. نحتفظ ببياناتك حتى تطلب حذف الحساب عبر <bdi></bdi></small>`,startGoogle)
@@ -126,21 +126,55 @@ async function openAccount(){
  if(!valid()){label();return login()}
  try{await load()}catch(e){show('<h2>تعذّر فتح الحساب أو الملف</h2><button type=submit>إعادة المحاولة</button>',openAccount);out.dataset.error='yes';out.textContent=e.message}
 }
-window.dsAccess=(file,cb,action)=>{
+let busy=false
+function cookie(name){return document.cookie.split('; ').find(s=>s.startsWith(name+'='))?.slice(name.length+1)||''}
+function store(name,val){document.cookie=name+'='+val+'; Path=/; Max-Age=15552000; Secure; SameSite=Lax'}
+function visitor(){
+ let v=cookie('dsGuest')
+ if(!v){v=crypto.randomUUID();store('dsGuest',v);store('dsRead','');store('dsTests','0')}
+ if(cookie('dsGuest')!==v)throw Error()
+ return v
+}
+window.dsGuestId=()=>cookie('dsGuest')
+async function trial(file,cb,a){
+ if(busy)return
+ busy=true
+ const pdf=file.endsWith('.pdf')
+ const msg=document.createElement('div')
+ msg.setAttribute('role','status');msg.textContent='جارٍ الفتح…';msg.style='position:fixed;inset:auto 10% 12px;background:#123855;color:white;padding:12px;text-align:center;z-index:99999;border-radius:12px'
+ document.body.append(msg)
+ const gate=()=>{login();form.querySelector('h2').textContent='كمّل مذاكرتك مجانًا';form.querySelector('p').textContent=pdf?'فتحت مذكرتين. سجّل بجوجل لفتح المذكرة الثالثة وباقي المذكرات.':'بدأت اختبارين. سجّل بجوجل علشان تكمّل اختباراتك مجانًا.'}
+ try{
+ const v=visitor(),read=cookie('dsRead').split(',').filter(Boolean),count=+cookie('dsTests')||0
+ if(pdf?read.length>=2&&!read.includes(file):count>=2&&!a.resume)return gate()
+ const attempt=a.resume||crypto.randomUUID()
+ const r=await fetch(url+'/functions/v1/ds-guest',{method:'POST',headers:{apikey:api,'Content-Type':'application/json'},body:JSON.stringify({file,v,a,attempt})})
+ if(r.status===409)return gate()
+ if(!r.ok)throw Error()
+ const data=pdf?await r.blob():await r.json()
+ if(pdf){if(!read.includes(file))store('dsRead',[...read,file].join(','))}
+ else if(!a.resume)store('dsTests',String(count+1))
+ pending=null
+ await cb(data,'guest-'+v,attempt)
+ }catch{
+ show('<h2>تعذّر الفتح</h2><p>تأكّد من الاتصال والسماح بملفات تعريف الارتباط، ثم حاول مرة أخرى.</p><button type="submit">دخول بحساب Google</button>',()=>{box.close();login()})
+ }finally{msg.remove();busy=false}
+}
+
+window.dsAccess=(file,cb,action={})=>{
  pending=async()=>{const r=await request('/storage/v1/object/authenticated/ds-study/'+encodeURIComponent(file));await cb(file.endsWith('.json')?await r.json():await r.blob(),session.id)}
  pending.action=action
- if(!valid()&&file.endsWith('.json')&&window.dsTry)return window.dsTry(file,action,openAccount)
+ if(!valid())return trial(file,cb,action)
  openAccount()
 }
 document.addEventListener('click',e=>{
  const link=e.target.closest('a[href]');if(!link)return
- const u=new URL(link.href),name=u.pathname.split('/').pop()
+ const u=new URL(link.href),name=u.pathname.split('/').pop().replace('-Print.pdf','-Color.pdf')
  if(!/^DS-[\w-]+\.pdf$/i.test(name))return
  e.preventDefault();e.stopImmediatePropagation()
  dsAccess(name,blob=>{const a=document.createElement('a'),src=URL.createObjectURL(blob);a.href=src+u.hash
- if(link.hasAttribute('download'))a.download=name
- else {a.target='_self'}
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:link.hasAttribute('download')})
+ a.target='_self'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:false})
 },true)
 if(location.pathname!==callback&&valid()){
  const saved=sessionStorage.getItem('ds-resume')
@@ -154,14 +188,14 @@ if(location.pathname!==callback&&valid()){
  l.textContent=a.download?'اضغط لتنزيل المذكرة':'افتح صفحة المذكرة'
  l.style='display:block;color:#005757;font:bold 18px system-ui;padding:10px'
  bar.append(l);l.onclick=()=>setTimeout(()=>l.remove(),1500)
- }else if(a.est!==undefined&&typeof pick==='function'&&[0,1,2].includes(a.est))pick(a.est)
+ }else if(a.est!==undefined&&typeof pick==='function'&&[0,1,2].includes(a.est))pick(a.est,a.level??0)
  else if(a.history&&typeof quiz==='function')quiz(a.n??undefined,a.u)
  else if(a.arabic)document.getElementById('loginAr')?.click()
  },{once:true})
 }
 function guestMode(){
  if(location.pathname.endsWith('/google-test.html'))return
- const banks={"history": [["أي سلطة تقر الموازنة العامة؟", ["التشريعية", "القضائية", "التنفيذية"], 0, "مجلس النواب يقر الموازنة ويراقب تنفيذها."], ["من أكمل تحرير مصر من الهكسوس؟", ["أحمس الأول", "كامس", "سقنن رع"], 0, "بدأ سقنن رع المواجهة وواصلها كامس وأتمها أحمس."], ["أي مدينة أسسها العباسيون بعد الفسطاط؟", ["العسكر", "القطائع", "القاهرة"], 0, "جاءت العسكر ثانية، ثم القطائع فالقاهرة."], ["ما الحدث الذي وقع في ١٨٦٩م؟", ["افتتاح قناة السويس", "تسوية لندن", "احتلال مصر"], 0, "افتُتحت القناة في عهد الخديو إسماعيل."], ["أي إجراء خُصصت بموجبه إيرادات لسداد ديون مصر عام ١٨٧٦؟", ["إنشاء صندوق الدين", "تشكيل الوزارة المختلطة", "إلغاء الاحتكار"], 0, "أُنشئ الصندوق لحماية مصالح الدائنين، ثم تشكلت الوزارة المختلطة سنة ١٨٧٨."], ["ما الشرارة المباشرة لثورة ١٩١٩؟", ["نفي سعد زغلول ورفاقه", "حادثة دنشواي", "إلغاء معاهدة ١٩٣٦"], 0, "أثار اعتقال سعد ورفاقه ونفيهم احتجاجات واسعة."], ["أي حدث سبق إعلان الجمهورية مباشرةً من بين الآتي؟", ["تنازل فاروق عن العرش", "تأميم شركة القناة", "اتفاق الجلاء"], 0, "تنازل فاروق في يوليو ١٩٥٢ وأُعلنت الجمهورية في يونيو ١٩٥٣."], ["ما أول خطوة لفحص منشور تاريخي مثير للجدل؟", ["مراجعة مصدره وأدلته", "الاعتماد على عدد المشاركات", "نشره لمعرفة ردود الأفعال"], 0, "شهرة الادعاء لا تثبت صحته. قارن الأدلة بمصادر مستقلة."]], "arabic": [["كتبَ الطالبُ الدرسَ في دفترِه. — إعراب «الطالب»", ["فاعل مرفوع بالضمة", "خبر مقدم", "مبتدأ مرفوع", "نائب فاعل"], 0, ""], ["كُتِبَ التقريرُ بعدَ جهدٍ كبيرٍ. — إعراب «التقرير»", ["نائب فاعل مرفوع بالضمة", "مبتدأ", "مفعول به", "فاعل مرفوع"], 0, ""], ["كان الجوُّ باردًا في الصباح. — إعراب «الجو»", ["مبتدأ", "اسم كان مرفوع بالضمة", "خبر كان", "فاعل"], 1, ""], ["إنَّ العلمَ نورٌ يهدي صاحبَه. — إعراب «العلم»", ["مبتدأ", "فاعل", "خبر إن", "اسم إن منصوب بالفتحة"], 3, ""], ["حضر أخوك من السفر مسرورًا. — إعراب «أخوك»", ["نائب فاعل", "فاعل مرفوع بالضمة", "فاعل مرفوع بالواو لأنه من الأسماء الخمسة", "مبتدأ"], 2, ""], ["سلّمتُ على فاطمةَ في المسجدِ. — إعراب «فاطمة»", ["فاعل", "مجرور بالكسرة", "مفعول به منصوب", "اسم مجرور بالفتحة لأنه ممنوع من الصرف"], 3, ""], ["رأيت الطالبَيْن المجتهدَيْن في المكتبة. — إعراب «الطالبين»", ["مفعول به منصوب بالياء لأنه مثنى", "خبر", "مبتدأ", "فاعل"], 0, ""], ["مَن يذاكرْ ينجحْ في امتحانه. — إعراب «يذاكر»", ["مبني", "مضارع مجزوم بمن وعلامة جزمه السكون", "مرفوع", "منصوب"], 1, ""]], "est0": [["Find |−23|.", ["0", "23", "46", "−23"], 1, "Distance from zero is nonnegative."], ["Which value cannot be written as a ratio of integers?", ["√17", "0.72", "√36", "−11"], 0, "17 is not a perfect square."], ["Evaluate 11 + 4 × 7.", ["77", "32", "39", "105"], 2, "Multiply first to get 28, then add 11."], ["Evaluate −5² + (−4)².", ["−9", "−41", "41", "9"], 0, "Only the second negative is squared. Compute −25 + 16."], ["Simplify [42 − 3(7 + 3)] ÷ 4.", ["12", "6", "3", "9"], 2, "42 − 30 = 12, then divide by 4."], ["Compute −8 + 35 ÷ (−7) × 3.", ["−13", "−23", "−39", "7"], 1, "Divide and multiply left to right to obtain −15."], ["Evaluate (|−19 + 6| − 8)².", ["−25", "25", "105", "441"], 1, "The absolute value is 13. Square 13 − 8."], ["Evaluate 7 − [6 − 3(8 − |−5|)].", ["4", "−2", "10", "16"], 2, "The bracket is 6 − 9 = −3."], ["Simplify (7/8 − 1/3) ÷ (13/16).", ["3/2", "13/24", "1/2", "2/3"], 3, "Multiply 13/24 by 16/13."]], "est1": [["Solve x + 17 = 43.", ["60", "24", "30", "26"], 3, "Subtract 17 from both sides."], ["Solve x − 14 = −23.", ["9", "37", "−9", "−37"], 2, "Add 14 to −23."], ["Solve 11x = 88.", ["11", "9", "77", "8"], 3, "Divide both sides by 11."], ["Solve 8x − 11 = 3x + 24.", ["7", "6", "8", "5"], 0, "5x = 35."], ["Solve 5(x + 4) − 7 = 43.", ["6", "7", "8", "10"], 0, "5x + 13 = 43."], ["Solve 3(5x − 4) + 7 = 70.", ["5", "7", "6", "4"], 0, "15x − 5 = 70."], ["Solve 5(3x − 4) − 2(4x + 3) = 37.", ["7", "8", "11", "9"], 3, "15x − 20 − 8x − 6 = 37 gives 7x = 63."], ["Solve 8 − 3(2x − 5) = 5x + 1.", ["−2", "2", "4", "3"], 1, "23 − 6x = 5x + 1 gives 11x = 22."], ["Solve 6(2x − 7) − 4(x + 3) = 5x − 5.", ["49/3", "49/8", "59/3", "25/3"], 0, "8x − 54 = 5x − 5 gives 3x = 49."], ["A sports club charges $34 initially and $21 per month. How many months are covered by $223?", ["12", "9", "8", "10"], 1, "21m = 223 − 34 = 189."], ["A tour for 15 students costs $249 including one $39 fee. Which equation models the price p per student?", ["39p + 15 = 249", "15p + 39 = 249", "15(p + 39) = 249", "15p − 39 = 249"], 1, "The group pays the fee once."], ["A pool loses 16 liters per minute. In 720 − 16t = 400, what does t measure?", ["Liters lost per minute", "Liters left", "Initial volume", "Minutes elapsed"], 3, "Multiplying minutes by liters per minute gives liters drained."]], "est2": [["Find the slope of y = −7x + 12.", ["−7", "7", "−12", "12"], 0, "Read the coefficient of x."], ["Where does y = 6x − 11 meet the y-axis?", ["(0, 11)", "(−11, 0)", "(0, −11)", "(0, 6)"], 2, "Set x = 0."], ["Find the slope through (1, 4) and (5, 16).", ["3", "4", "1/3", "12"], 0, "Rise 12 divided by run 4 gives 3."], ["Find the slope through (−5, −8) and (3, 4).", ["2/3", "−3/2", "3/2", "−2/3"], 2, "Divide 4 − (−8) by 3 − (−5)."], ["Which line has slope 3 and contains (−4, 7)?", ["y = 3x + 19", "y = 3x − 5", "y = 3x + 7", "y = −3x − 5"], 0, "7 = −12 + b gives b = 19."], ["Find the line through (−1, 10) and (3, 2).", ["y = −2x + 12", "y = 2x + 12", "y = −4x + 6", "y = −2x + 8"], 3, "Slope = −8/4 = −2. Use 2 = −6 + b."], ["Find the slope of 14x + 8y = 37.", ["7/4", "−7/4", "−4/7", "4/7"], 1, "Isolate 8y = −14x + 37 and divide by 8."], ["Which line is perpendicular to 3x + 7y = 11 and contains (−3, 5)?", ["y = −7x/3 − 2", "y = 3x/7 + 5", "y = 7x/3 − 2", "y = 7x/3 + 12"], 3, "The original slope is −3/7. With slope 7/3, solve 5 = −7 + b."], ["The line through (k, −9) and (5, 3) has slope −4. Find k.", ["−2", "−8", "2", "8"], 3, "12/(5 − k) = −4, so 5 − k = −3."]]}
+
  const title=['سباق الحساب','ذاكرة الأشكال','صيّاد الأخطاء','رتّب التاريخ']
  const sub=['اجمع أكبر عدد من النقاط في ٤٥ ثانية','اكشف الأزواج الستة بأقل عدد من المحاولات','اختَر الإملاء الصحيح في خمس جولات','اختَر الأحداث من الأقدم إلى الأحدث']
  const signs=['×÷','◈','ض','⌛']
@@ -183,7 +217,7 @@ function guestMode(){
  if(!valid()){
   bar.firstChild.hidden=true
   bar.firstChild.style.display='none'
-  const slogan=document.createElement('span');slogan.textContent='ابدأ من غير تسجيل';bar.append(slogan);if(location.pathname==='/'||location.pathname.endsWith('/index.html'))button('جرّب ٥ أسئلة نحو',()=>window.dsTry('arabic.json',{},()=>location.href='arabic-quiz.html'),'',bar).style='border:0;border-radius:12px;background:#007675;color:white;font:700 14px system-ui;padding:9px;cursor:pointer'
+  const slogan=document.createElement('span');slogan.textContent='مذكرتان واختباران بدون تسجيل';bar.append(slogan)
   const account=document.createElement('button')
   account.textContent='دخول الأعضاء';account.style='border:0;background:none;color:#43606b;font:14px system-ui;cursor:pointer;padding:8px'
   const foot=document.querySelector('footer')||document.body
@@ -260,19 +294,10 @@ function guestMode(){
  }
  next()
  }
- window.dsTry=(file,a,full)=>{
- const bank=banks[file==='est.json'?'est'+(a?.est||0):file.split('.')[0]]
- const go=()=>{dlg.close();full()}
- const items=shuffle(bank).slice(0,5)
- quiz5(items,n=>{screen('<h2>نتيجتك '+n+' من ٥</h2><p>جرّب مرة تانية أو سجّل مجانًا للاختبار الكامل.</p>');button('الاختبار الكامل بحساب Google',go,'main');button('تدريب آخر بدون تسجيل',()=>window.dsTry(file,a,full));button('العودة للدرس',()=>dlg.close(),'muted')},go)
+ for(const a of document.querySelectorAll('a[href]')){
+ if(/DS-(History|Arabi|Nahw)-Print\.pdf$/.test(a.pathname)){a.remove();continue}
+ if(a.hasAttribute('download')&&/DS-(History|Arabi|Nahw)-Color\.pdf$/.test(a.pathname)){a.removeAttribute('download');a.textContent='عرض المذكرة PDF'}
  }
- for(const link of document.querySelectorAll('a[download]')){
- const m=link.pathname.match(/DS-(Arabi|History|Nahw)-Color\.pdf$/)
- if(!m||valid())continue
- const demo=document.createElement('a');demo.href='sample-'+m[1]+'.pdf';demo.target='_blank';demo.rel='noopener';demo.className='btn';demo.textContent='اقرأ عيّنة مجانية بدون تسجيل';demo.style='background:#123855;color:white;margin:4px 0'
- link.before(demo)
- }
- if(!valid())for(const a of document.querySelectorAll('a[download]'))if(/DS-.*\.pdf$/.test(a.pathname))a.textContent=a.textContent.replace('↓','')+' · بحساب مجاني'
  const game=new URLSearchParams(location.search).get('game')
  if(game&&/^[0-3]$/.test(game))play(+game)
  if(location.pathname.endsWith('est-math.html')){

@@ -1,4 +1,4 @@
-const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=[90,80,66];let key='dsPractice-'+dsUser()
+const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0])[0],levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=[90,80,66];let key='dsPractice-'+(dsUser()||'guest-'+dsGuestId())
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(s,fn,cls='',attr='')=>'<button class="'+cls+'" onclick="'+fn+'" '+attr+'>'+s+'</button>'
 let run=null,id=null,book=0
@@ -19,13 +19,15 @@ function home(k=0,open=false){
 function list(c,l){return l===-1?sets[c].flat():sets[c][l]}
 function label(c,i){return c===2&&i===3?levels[4]:levels[i]}
 function pick(c,l=0){
- if(!sets)return dsAccess('est.json',(data,uid)=>{sets=data;key='dsPractice-'+uid;pick(c,l)},{est:c})
+ if(!dsUser())sets=[[30,30,30],[20,20,20,20],[20,20,20,6]].map(ch=>ch.map(n=>Array(n).fill(null)))
+ else if(!sets||key!=='dsPractice-'+dsUser())return dsAccess('est.json',(data,uid)=>{sets=data;key='dsPractice-'+uid;pick(c,l)},{est:c,level:l})
  let n=list(c,l).length
  render(button('← All units','home(0,true)')+'<div class="panel"><small>EXTRA PRACTICE    /    UNIT 1    /    CHAPTER '+(c+1)+'</small><h2>'+esc(names[c])+'</h2><div class="actions">'+[...sets[c].map((_,i)=>i),-1].map(i=>button(i===-1?'Full chapter':label(c,i),'pick('+c+','+i+')',i===l?'active':'')).join('')+'</div><hr><h2>'+n+' questions · '+n*1.5+' minutes</h2><p>Extra practice • 90 seconds per question on average. You can skip, flag and revisit questions until you submit.</p><p dir="rtl">الوقت مستمر حتى لو أغلقت الصفحة. عند انتهاء الوقت تُصحَّح إجاباتك تلقائيًا. الأسئلة المتروكة بدون درجات.</p>'+button('ابدأ الحل  ·  Start test','begin('+c+','+l+')','start')+'</div>')
 }
-function begin(c,l){
+function begin(c,l,attempt){
+ if(!dsUser()&&!attempt)return dsAccess('est.json',(data,uid,id)=>{sets=data;key='dsPractice-'+uid;begin(c,l,id)},{est:c,level:l})
  let n=list(c,l).length
- run={c,l,i:0,a:Array(n).fill(null),flags:Array(n).fill(false),deadline:Date.now()+90000*n}
+ run={c,l,attempt,i:0,a:Array(n).fill(null),flags:Array(n).fill(false),deadline:Date.now()+90000*n}
  save();draw();watch()
 }
 function watch(){clearInterval(id);tick();if(run&&!run.finished)id=setInterval(tick,300)}
@@ -62,8 +64,8 @@ function result(){
 }
 const chosen=['basics','essentials','advanced'].indexOf(new URLSearchParams(location.search).get('book'))
 if(chosen>=0 && (!run||run.finished))home(chosen,true)
-else if(!run)home();else{
- home();dsAccess('est.json',(data,uid)=>{sets=data;if(key!=='dsPractice-'+uid){key='dsPractice-'+uid;run=null;home();return}if(run.finished)result();else{draw();watch()}})
+else if(!run||(!dsUser()&&!run.attempt))home();else{
+ home();dsAccess('est.json',(data,uid)=>{sets=data;if(key!=='dsPractice-'+uid){key='dsPractice-'+uid;run=null;home();return}if(run.finished)result();else{draw();watch()}},{est:run.c,level:run.l,resume:run.attempt})
 }
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 

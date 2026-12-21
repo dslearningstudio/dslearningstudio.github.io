@@ -44,10 +44,15 @@ const sets=[[1,2,7,8,24,26,34],[3,4,15,21,27,32,35,36,37],[11,12,14,16,17,18,19,
 const titles=['الجملة والإعراب والبناء','المرفوعات والنواسخ','المنصوبات والأساليب','المجرورات والأبنية والأدوات','الأسماء الخمسة والممنوع والتوابع']
 let list,i,errors,mode,title
 const panel=id('task')
-function start(){
+function start(ready){
+ if(ready!==true&&!dsUser())arabBank=null
  if(!arabBank){
  panel.innerHTML='<button class="btn" id="loginAr">ابدأ الاختبار</button>'
- id('loginAr').onclick=()=>dsAccess('arabic.json',data=>{arabBank=data;start()},{arabic:true})
+ id('loginAr').onclick=()=>{
+ const hash=location.hash
+ const mode=/^#(all|unit-[1-5]|text-([1-9]|[1-4][0-9]|50))$/.test(hash)?hash.slice(1):'text-1'
+ dsAccess('arabic.json',data=>{if(hash===location.hash){arabBank=data;start(true)}},{arabic:true,mode})
+ }
  return
  }
  mode=location.hash.slice(1)
