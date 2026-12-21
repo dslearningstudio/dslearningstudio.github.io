@@ -206,19 +206,23 @@ window.dsAccess=(file,cb,action={})=>{
  if(!valid())return trial(file,cb,action)
  return openAccount()
 }
-let opening=false
-document.addEventListener('click',async e=>{
+document.addEventListener('click',e=>{
  const link=e.target.closest('a[href]');if(!link)return
- const u=new URL(link.href),name=u.pathname.split('/').pop().replace('-Print.pdf','-Color.pdf')
- if(!/^DS-[\w-]+\.pdf$/i.test(name))return
+ const u=new URL(link.href),m=u.pathname.match(/\/DS-(Arabi|Nahw|History)-(?:Color|Print)\.pdf$/)
+ if(!m)return
  e.preventDefault();e.stopImmediatePropagation()
- if(opening||busy)return
- opening=true
- const card=link.closest('.ds-card .links'),before=link.textContent
- if(card){link.setAttribute('aria-busy','true');link.textContent='جارٍ الفتح…'}
- try{await dsAccess(name,blob=>{const a=document.createElement('a'),src=URL.createObjectURL(blob);a.href=src+u.hash
- a.target='_self'
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(src),120000)},{pdf:name,hash:u.hash,download:false})}finally{opening=false;if(card){link.removeAttribute('aria-busy');link.textContent=before}}
+ const file='DS-'+m[1]+'-Color.pdf'
+ const read=cookie('dsRead').split(',').filter(Boolean)
+ if(!valid()&&cookie('dsGuest')&&read.length>=2&&!read.includes(file)){
+ dsAccess(file,()=>{},{pdf:file,hash:u.hash,download:false});return
+ }
+ const target=new URL('reader.html',location.href)
+ target.searchParams.set('book',m[1])
+ target.searchParams.set('from',location.pathname+location.search+location.hash)
+ const page=new URLSearchParams(u.hash.slice(1)).get('page')
+ if(page&&/^\d+$/.test(page))target.searchParams.set('page',page)
+ const tab=window.open(target.href,'_blank')
+ if(!tab)location.assign(target.href)
 },true)
 if(location.pathname!==callback&&valid()){
  const saved=sessionStorage.getItem('ds-resume')
