@@ -418,3 +418,5 @@ function guestMode(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',guestMode,{once:true});else guestMode()
 
 })()
+
+;(()=>{if(document.getElementById('ds-tutor-load')||location.pathname.includes('google-test'))return;const s=document.createElement('script');s.id='ds-tutor-load';s.src='/tutor.js?v=1';document.head.append(s)})();

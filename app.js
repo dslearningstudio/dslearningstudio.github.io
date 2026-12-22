@@ -552,3 +552,5 @@ study();window.addEventListener('pageshow',study)
 document.querySelectorAll('[data-lit]').forEach(el=>el.firstChild.textContent=done['lit'+el.dataset.lit]?'✓':num(+el.dataset.lit+1))
 let btn=$('litDone');if(btn){let key='lit'+btn.dataset.n;btn.textContent=done[key]?'إلغاء علامة الإتمام':'أنهيت الدرس ✓';btn.onclick=()=>{done[key]=!done[key];save();progressLit()}}}
 addEventListener('pageshow',progressLit);progressLit()
+
+;(()=>{if(document.getElementById('ds-tutor-load')||location.pathname.includes('google-test'))return;const s=document.createElement('script');s.id='ds-tutor-load';s.src='/tutor.js?v=1';document.head.append(s)})();
