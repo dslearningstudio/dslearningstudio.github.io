@@ -57,7 +57,7 @@ function start(ready){
  }
  mode=location.hash.slice(1)
  const u=+mode.split('-')[1]-1
- i=0;errors=[]
+ window.dsMeasure?.('start');i=0;errors=[]
  if(/^unit-[1-5]$/.test(mode)){
   list=sets[u].flatMap(n=>arabBank[n-1][1].map((a,j)=>[n,j]))
   title=titles[u]
@@ -75,7 +75,7 @@ function start(ready){
 }
 function draw(){
  let total=list.length
- if(i===total){
+ if(i===total){window.dsMeasure?.('complete');
   const score=total-errors.length,k='ar-best-'+mode
   done[k]=Math.max(done[k]||0,score);save()
   panel.innerHTML='<h2>'+title+' • '+num(score)+' من '+num(total)+'</h2><p>أفضل نتيجة على هذا الجهاز '+num(done[k])+'</p>'+errors.map(([n,j])=>{let [t,qs]=arabBank[n-1],[h,opt,correct]=qs[j];return '<article><b>القطعة '+num(n)+' • '+h+'</b><p>'+t+'</p>الصواب • '+opt[correct]+'</article>'}).join('')+'<div class="row"><button class="btn" id="repeatAr">إعادة الاختبار</button>'+(mode.startsWith('text')&&+picker.value<50?'<a class="btn soft" href="#text-'+(+picker.value+1)+'">القطعة التالية ←</a>':'')+'<a class="teal" href="arabic.html">مراجعة الدروس</a></div>'

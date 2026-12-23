@@ -126,7 +126,7 @@ function guestMode(){
  try{
  const res=await call({action:'newsletter',consent:true,email:sel('input').value.trim()})
  if(!res.ok||(await res.json()).saved!==true)throw Error()
- form.reset();form.hidden=true;out.textContent='شكرًا! تم استلام طلب الاشتراك.'
+ window.dsMeasure?.('subscribe');form.reset();form.hidden=true;out.textContent='شكرًا! تم استلام طلب الاشتراك.'
  }catch{out.textContent='تعذّر حفظ الطلب. راجع البريد وحاول مرة أخرى.'}
  finally{send.disabled=false}
  }
@@ -490,13 +490,13 @@ function study(){window.arProgress?.();
 function toggle(i){done[key(i)]=!done[key(i)];save();study()}
 function read(n){location.href=current===1?books[1].lessons[n].url:paths[n]}
 function quiz(n,u=-1){dsAccess('history.json',data=>{data.forEach((q,i)=>books[0].lessons[i].quiz=q);historyTest(n,u)},{history:true,n,u})}
-function historyTest(n,u){round={ids:n===undefined?books[0].lessons.map((_,i)=>i).filter(i=>u<0||books[0].lessons[i].unit===u):[n],i:0,errors:[],n,u};ask()}
+function historyTest(n,u){window.dsMeasure?.("start","history-quiz.html");round={ids:n===undefined?books[0].lessons.map((_,i)=>i).filter(i=>u<0||books[0].lessons[i].unit===u):[n],i:0,errors:[],n,u};ask()}
 function ask(){
 let r=round,id=r.ids[r.i],len=r.ids.length
 if(id===undefined){
 let score=len-r.errors.length
 if(r.n===undefined&&r.u<0){done[key('best')]=Math.max(score,done[key('best')]||0);save();study()}
-popup('نتيجة الاختبار','<h2>'+num(score)+' من '+num(len)+'</h2><p>'+(score===len?'ممتاز، كل إجاباتك صحيحة!':'راجع الدروس التالية')+'</p>'+r.errors.map(n=>'<button class="lesson" onclick="read('+n+')">'+books[current].lessons[n].title+'</button>').join('')+'<button class="btn" onclick="quiz(round.n,round.u)">إعادة الاختبار</button>');return}
+window.dsMeasure?.('complete','history-quiz.html');popup('نتيجة الاختبار' ,'<h2>'+num(score)+' من '+num(len)+'</h2><p>'+(score===len?'ممتاز، كل إجاباتك صحيحة!':'راجع الدروس التالية')+'</p>'+r.errors.map(n=>'<button class="lesson" onclick="read('+n+')">'+books[current].lessons[n].title+'</button>').join('')+'<button class="btn" onclick="quiz(round.n,round.u)">إعادة الاختبار</button>');return}
 r.lock=false;let q=books[current].lessons[id].quiz,order=[1,2,3]
 for(let i=2;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
 popup('سؤال '+num(r.i+1)+' من '+num(len),'<progress value="'+(r.i+1)+'" max="'+len+'"></progress><h3>'+q[0]+'</h3>'+order.map(k=>'<button class="option" data-id="'+k+'" onclick="answer('+k+')">'+q[k]+'</button>').join('')+'<div id="result" aria-live="polite"></div>')

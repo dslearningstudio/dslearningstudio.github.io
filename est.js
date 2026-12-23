@@ -29,7 +29,7 @@ function begin(c,l){
  const attempt='local'
  let n=list(c,l).length
  run={c,l,attempt,i:0,a:Array(n).fill(null),flags:Array(n).fill(false),deadline:Date.now()+90000*n}
- save();draw();watch()
+ window.dsMeasure?.('start');save();draw();watch()
 }
 function watch(){clearInterval(id);tick();if(run&&!run.finished)id=setInterval(tick,300)}
 function tick(){
@@ -51,7 +51,7 @@ function draw(top=true){
 }
 function confirmEnd(){document.getElementById('confirm').showModal()}
 function finish(timeout){
- clearInterval(id);run.finished=true;run.timeout=timeout;save();result()
+ if(!run||run.finished)return;window.dsMeasure?.('complete');clearInterval(id);run.finished=true;run.timeout=timeout;save();result()
 }
 function leave(retry){let {c,l}=run;run=null;save();if(retry)pick(c,l);else home(0,c<5||c===11?1:2)}
 function result(){

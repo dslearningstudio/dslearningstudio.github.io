@@ -135,7 +135,7 @@ function guestMode(){
  try{
  const res=await call({action:'newsletter',consent:true,email:sel('input').value.trim()})
  if(!res.ok||(await res.json()).saved!==true)throw Error()
- form.reset();form.hidden=true;out.textContent='شكرًا! تم استلام طلب الاشتراك.'
+ window.dsMeasure?.('subscribe');form.reset();form.hidden=true;out.textContent='شكرًا! تم استلام طلب الاشتراك.'
  }catch{out.textContent='تعذّر حفظ الطلب. راجع البريد وحاول مرة أخرى.'}
  finally{send.disabled=false}
  }
