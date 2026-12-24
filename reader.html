@@ -2,8 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eaf1f2;color:#103251;font:16px/1.6 system-ui}header,nav,.brand,.tools{display:flex;align-items:center;gap:10px}header{background:white;justify-content:space-between;padding:10px max(3vw,12px);border-bottom:1px solid #cedfe1;flex-wrap:wrap}img{width:46px;height:46px;object-fit:contain}h1{margin:0;font-size:19px}small{color:#057670;font-weight:700}button,a,input{font:bold 15px system-ui;color:inherit;border:0;background:#edf5f5;border-radius:10px;text-decoration:none;text-align:center;cursor:pointer;padding:10px 15px;min-height:42px}button:hover,a:hover{filter:brightness(.94)}a.primary{background:#007570;color:white}button:disabled{opacity:.45;cursor:default}nav{position:sticky;top:0;z-index:2;justify-content:center;background:#103251;color:white;padding:7px;gap:8px}nav button{background:#254765;padding:6px 12px;min-width:40px;font-size:18px}input{color:#103251;width:58px;padding:4px;cursor:text;background:white}main{max-width:100%;overflow:auto;padding:14px 0 26px;direction:ltr}canvas{display:block;margin:auto;background:white;box-shadow:0 3px 16px #16315021}#status{text-align:center;margin:10px auto;max-width:94%;font-size:15px}#status:empty,[hidden]{display:none!important}progress{width:100%;height:4px;accent-color:#15ab95;display:block}footer{text-align:center;padding:14px}footer a{display:inline-block;background:none;color:#016a66;text-decoration:underline}
 @media(max-width:620px){header{justify-content:center;gap:6px}h1{font-size:17px}.brand{width:100%;justify-content:center}.tools{width:100%;justify-content:center;gap:6px}.tools>*{padding:8px;font-size:14px;flex:auto}nav{gap:5px;font-size:14px}nav button{min-width:35px;padding:5px}input{width:46px}main{padding-top:6px}}
+#down{display:flex;align-items:center;justify-content:center;min-height:46px}
+@media(max-width:620px){.tools{flex-wrap:wrap}#down{order:-1;flex:1 0 100%;font-size:17px}nav{flex-wrap:wrap}}
 </style>
-<body><header><div class="brand"><img src="logo.jpg" alt=""><div><small>سهل وبسيط · خطة الإنقاذ السريع</small><h1>قارئ المذكرات</h1></div></div><div class="tools"><a id="back" href="egypt.html">العودة للدروس</a><button id="printBtn" hidden>طباعة</button><a class="primary" id="down" hidden>تحميل PDF</a></div></header>
+<body><header><div class="brand"><img src="logo.jpg" alt=""><div><small>سهل وبسيط · خطة الإنقاذ السريع</small><h1>قارئ المذكرات</h1></div></div><div class="tools"><a id="back" href="egypt.html">العودة للدروس</a><button id="printBtn" hidden>طباعة</button><a class="primary" id="down" hidden>↓ تحميل المذكرة PDF</a></div></header>
 <nav hidden><button id="prev" aria-label="الصفحة السابقة">→</button><input id="page" aria-label="رقم الصفحة" inputmode="numeric" dir="ltr"><span id="total"></span><button id="next" aria-label="الصفحة التالية">←</button><button id="plus" aria-label="تكبير">＋</button><button id="minus" aria-label="تصغير">−</button><button id="fit" aria-label="ملاءمة العرض">↔</button></nav>
 <progress hidden></progress><div id="status" role="status">جارٍ فتح المذكرة…</div><main></main><footer><a id="native" hidden>فتح الملف في عارض PDF</a><section class="ds-social" dir="rtl" aria-label="تابعنا على مواقع التواصل" style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 6px;margin:auto;width:100%;box-sizing:border-box"><a href="https://www.youtube.com/@sahlwebaseet" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;background:white;color:#103555;text-decoration:none;border:1px solid #cddfe3;border-radius:12px;min-height:44px;padding:7px 14px;font:700 15px/1.5 system-ui;box-sizing:border-box"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="#c91825"><rect x="1" y="4" width="22" height="16" rx="5"/><path fill="white" d="M10 8v8l7-4z"/></svg>يوتيوب</a><a href="https://www.facebook.com/ds.learning.studio" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;background:white;color:#103555;text-decoration:none;border:1px solid #cddfe3;border-radius:12px;min-height:44px;padding:7px 14px;font:700 15px/1.5 system-ui;box-sizing:border-box"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="#1262c5"><circle cx="12" cy="12" r="11"/><path fill="white" d="M10 23v-9H7v-3h3V9q0-5 5-5h2v3h-2q-1.5 0-1.5 2v2H17l-.6 3h-2.9v9z"/></svg>فيسبوك</a></section></footer>
 <script>
@@ -71,8 +73,9 @@ window.dsAccess=async(file,cb,a={})=>{
 })();
 </script><script>
 const el=q=>document.querySelector(q),statusLine=el('#status'),backLink=el('#back'),params=new URLSearchParams(location.search)
-const names=new Map([['Arabi','مراجعة اللغة العربية'],['Nahw','مراجعة النحو'],['History','مراجعة التاريخ']])
-const code=params.get('book'),file='DS-'+code+'-Color.pdf',title=names.get(code)
+const publicBooks=new Map([['Social','DS-Social-Grade6-T1-Workbook-Color.pdf'],['Science','DS-Science-Grade6-T1-Workbook-Color.pdf'],['Math','DS-Math-Prep3-T1-Workbook-Color.pdf']])
+const names=new Map([['Social','الدراسات الاجتماعية · السادس الابتدائي'],['Science','Science · السادس الابتدائي'],['Math','Math · الثالث الإعدادي'],['Arabi','مراجعة اللغة العربية'],['Nahw','مراجعة النحو'],['History','مراجعة التاريخ']])
+const code=params.get('book'),file=publicBooks.get(code)||'DS-'+code+'-Color.pdf',title=names.get(code)
 const parentTab=window.opener
 window.opener=null
 const originPage=new URL(params.get('from')||'egypt.html',location.origin)
@@ -138,6 +141,15 @@ async function display(blob,uid){
 }
 if(title){
  document.title=el('h1').textContent=title
- dsAccess(file,display,{pdf:file})
+ if(publicBooks.has(code)){
+ const link=el('#down')
+ link.href=file;link.download=file;link.hidden=false
+ fetch(file).then(async r=>{
+ if(!r.ok)throw Error()
+ const blob=await r.blob()
+ if(await blob.slice(0,5).text()!=='%PDF-')throw Error()
+ await display(blob,'local')
+ }).catch(()=>{statusLine.textContent='تعذّر عرض المذكرة. جرّب زر التحميل أو أعد تحميل الصفحة.'})
+ }else dsAccess(file,display,{pdf:file})
 }else statusLine.textContent='اختَر المذكرة من صفحة الدروس.'
 </script></body></html>

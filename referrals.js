@@ -22,3 +22,35 @@
  if(/^DS-.*\.pdf$/i.test(n))send('pdf',n.replace('-Print.pdf','-Color.pdf'));
  },true);
 })();
+;(()=>{
+ function update(a){
+ const u=new URL(a.href,location.href)
+ if(u.origin!==location.origin)return
+ const match=u.pathname.match(/\/DS-(Science|Social|Math)-(?:Grade6|Prep3)-T1-Workbook-Color\.pdf$/)
+ if(match){
+ const dest=new URL('reader.html',location.href)
+ dest.searchParams.set('book',match[1])
+ dest.searchParams.set('from',location.pathname+location.search+location.hash)
+ const page=new URLSearchParams(u.hash.slice(1)).get('page')
+ if(page&&/^\d+$/.test(page))dest.searchParams.set('page',page)
+ a.dataset.memoFile=u.pathname.split('/').pop()
+ a.href=dest.href;a.target='_blank';a.rel='noopener';a.removeAttribute('download')
+ }
+ if(!match&&!/(?:reader\.html|\.pdf)$/i.test(u.pathname))return
+ const label=a.querySelector('.open')||a
+ for(const node of label.childNodes)if(node.nodeType===3&&node.data.includes('عرض المذكرة'))
+ node.data=node.data.replace(/عرض المذكرة(?: PDF)?/,'عرض وتحميل المذكرة PDF')
+ const aria=a.getAttribute('aria-label')
+ if(aria?.includes('عرض المذكرة'))a.setAttribute('aria-label',aria.replace('عرض المذكرة','عرض وتحميل المذكرة'))
+ }
+ const scan=root=>root.querySelectorAll('a[href]').forEach(update)
+ scan(document)
+ new MutationObserver(rows=>{for(const row of rows)for(const node of row.addedNodes){
+ if(node.nodeType===1){if(node.matches('a[href]'))update(node);scan(node)}
+ else if(node.nodeType===3&&node.parentElement?.matches('a[href]'))update(node.parentElement)
+ }}).observe(document.body,{subtree:true,childList:true})
+ document.addEventListener('click',e=>{
+ const file=e.target.closest('a[data-memo-file]')?.dataset.memoFile
+ if(file)window.dsMeasure?.('pdf',file)
+ },true)
+})()
