@@ -11,7 +11,7 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 let timer,active,items,score,idx,wrong,answered,deadline
 function book(i){return '<a class="'+(active===ids[i]?'sel':'')+'" href="#'+ids[i]+'">'+ART[i]+'<div class="bookinfo"><small>BOOK 0'+(i+1)+'</small><strong>'+names[i]+'</strong>'+(i?soon:'<b>Practice →</b>')+'</div></a>'}
 function home(k){
- app.innerHTML='<small>THE COMPLETE LEARNING SERIES</small><h1>High School Math</h1><p>Choose a book to explore its units and lessons.</p><div class="books">'+names.map((v,i)=>book(i)).join('')+'</div><h2>'+names[k]+'</h2>'+(k?'<p>Preview the topics below. Practice for this book is coming soon.</p>':'<p>106 lessons · 954 extra questions · 2 mixed reviews</p><input aria-label="Search lessons" id="search" placeholder="Find a skill or workbook page">')+'<div id="units"></div>'
+ app.innerHTML='<small>THE COMPLETE LEARNING SERIES</small><h1>High School Math</h1><p>Choose a book to explore its units and lessons.</p><div class="books">'+names.map((v,i)=>book(i)).join('')+'</div><h2>'+names[k]+'</h2>'+(k?'<p>Preview the topics below. Practice for this book is coming soon.</p>':'<a lang="en" dir="ltr" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0;padding:13px 22px;background:#006e69;color:#fff;border-radius:12px;font:700 16px/1.45 Arial,sans-serif;text-decoration:none" href="https://dslearningstudio.etsy.com/listing/4648381555">Buy Foundations on Etsy ↗</a><p>106 lessons · 954 extra questions · 2 mixed reviews</p><input aria-label="Search lessons" id="search" placeholder="Find a skill or workbook page">')+'<div id="units"></div>'
  function show(query=''){
  let h=''
  Object.entries(catalog[k]).forEach(([title,chs],u)=>{

@@ -10,7 +10,7 @@ function home(k=0,open=false){
  book=k
  let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">دي أسئلة إضافية بأرقام مختلفة عن الكتاب. اختر الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
  content+='<div class="choose">'+books.map((s,i)=>button(s,'home('+i+')',i===k?'active':'')).join('')+'</div>'
- if(k===0)content+='<p class="unitnote">11 chapters · 2 mixed assessments · 756 questions</p>'
+ if(k===0)content+='<a lang="en" dir="ltr" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0;padding:13px 22px;background:#006e69;color:#fff;border-radius:12px;font:700 16px/1.45 Arial,sans-serif;text-decoration:none" href="https://dslearningstudio.etsy.com/listing/4648381555">Buy EST Math Basics on Etsy ↗</a><p class="unitnote">11 chapters · 2 mixed assessments · 756 questions</p>'
  content+=Object.entries(catalog[k]).map(([u,ls],i)=>'<details '+((open===true?i===0:open===i+1)?'open':'')+'><summary>'+esc(u)+'</summary>'+ls.map((s,j)=>{
  const ok=k===0&&i<2,c=(i===0?0:5)+j
  return button('<span>'+u.split(' ')[1]+'.'+(j+1)+'</span>'+esc(s)+'<span>'+(ok?counts[c]+' Q →':'قريبًا')+'</span>',ok?'pick('+c+')':'','lesson',ok?'':'disabled')

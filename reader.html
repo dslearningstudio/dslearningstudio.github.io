@@ -73,8 +73,8 @@ window.dsAccess=async(file,cb,a={})=>{
 })();
 </script><script>
 const el=q=>document.querySelector(q),statusLine=el('#status'),backLink=el('#back'),params=new URLSearchParams(location.search)
-const publicBooks=new Map([['Social','DS-Social-Grade6-T1-Workbook-Color.pdf'],['Science','DS-Science-Grade6-T1-Workbook-Color.pdf'],['Math','DS-Math-Prep3-T1-Workbook-Color.pdf']])
-const names=new Map([['Social','الدراسات الاجتماعية · السادس الابتدائي'],['Science','Science · السادس الابتدائي'],['Math','Math · الثالث الإعدادي'],['Arabi','مراجعة اللغة العربية'],['Nahw','مراجعة النحو'],['History','مراجعة التاريخ']])
+const publicBooks=new Map([['Social','DS-Social-Grade6-T1-Workbook-Color.pdf'],['Science','DS-Science-Grade6-T1-Workbook-Color.pdf'],['Math','DS-Prep3-Math-Print.pdf'],['Math2','DS-Prep2-Math-Print.pdf']])
+const names=new Map([['Social','الدراسات الاجتماعية · السادس الابتدائي'],['Science','Science · السادس الابتدائي'],['Math','Math · الثالث الإعدادي'],['Math2','Math · الثاني الإعدادي'],['Arabi','مراجعة اللغة العربية'],['Nahw','مراجعة النحو'],['History','مراجعة التاريخ']])
 const code=params.get('book'),file=publicBooks.get(code)||'DS-'+code+'-Color.pdf',title=names.get(code)
 const parentTab=window.opener
 window.opener=null
