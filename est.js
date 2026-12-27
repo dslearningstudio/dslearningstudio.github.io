@@ -1,4 +1,4 @@
-const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0]).flat().concat(['Unit 1 Review & Assessment','Unit 2 Review & Assessment']),levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=sets.map(ch=>ch.flat().length);const key='dsPractice-guest-local'
+const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0]).flat().concat(['Unit 1 Review & Assessment','Unit 2 Review & Assessment']),levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=sets.map(ch=>ch.flat().length);const key='dsPractice-guest-local-r2'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(s,fn,cls='',attr='')=>'<button class="'+cls+'" onclick="'+fn+'" '+attr+'>'+s+'</button>'
 let run=null,id=null,book=0
