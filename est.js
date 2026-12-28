@@ -67,7 +67,7 @@ function result(){
 }
 const lesson=new URLSearchParams(location.search).get('lesson')
 const chosen=['basics','essentials','advanced'].indexOf(new URLSearchParams(location.search).get('book'))
-if(/^(?:[0-9]|10)$/.test(lesson)&&(!run||run.finished))pick(+lesson)
+if(/^(?:[0-9]|1[0-2])$/.test(lesson)&&(!run||run.finished))pick(+lesson)
 else if(chosen===1)location.replace('est2.html');else if(run&&sets[run.c]&&(run.l===-1||sets[run.c][run.l])&&run.a.length===list(run.c,run.l).length){
  if(run.finished){if(chosen>=0)home(chosen,true);else result()}else{draw();watch()}
 }else home(Math.max(chosen,0),chosen>=0)
