@@ -7,6 +7,8 @@ function save(){try{if(run)localStorage.setItem(key,JSON.stringify(run));else lo
 function render(s,top=true){app.innerHTML=s;if(top)scrollTo(0,0)}
 function number(c){return c>=11?'UNIT '+(c-10)+' / MIXED ASSESSMENT':c<5?'UNIT 1 / CHAPTER '+(c+1):'UNIT 2 / CHAPTER '+(c-4)}
 function home(k=0,open=false){
+ if(k===1){location.href='est2.html';return}
+ if(k===2){location.href='est-levels.html';return}
  book=k
  let content='<small>AMERICAN DIPLOMA   /   PRACTICE LIBRARY</small><h1>EST I Math</h1><p dir="rtl" style="text-align:right">دي أسئلة إضافية بأرقام مختلفة عن الكتاب. اختر الوحدة والدرس. الوقت بيبدأ لما تضغط «ابدأ الحل».</p>'
  content+='<div class="choose">'+books.map((s,i)=>button(s,'home('+i+')',i===k?'active':'')).join('')+'</div>'
@@ -66,7 +68,7 @@ function result(){
 const lesson=new URLSearchParams(location.search).get('lesson')
 const chosen=['basics','essentials','advanced'].indexOf(new URLSearchParams(location.search).get('book'))
 if(/^(?:[0-9]|10)$/.test(lesson)&&(!run||run.finished))pick(+lesson)
-else if(run&&sets[run.c]&&(run.l===-1||sets[run.c][run.l])&&run.a.length===list(run.c,run.l).length){
+else if(chosen===1)location.replace('est2.html');else if(run&&sets[run.c]&&(run.l===-1||sets[run.c][run.l])&&run.a.length===list(run.c,run.l).length){
  if(run.finished){if(chosen>=0)home(chosen,true);else result()}else{draw();watch()}
 }else home(Math.max(chosen,0),chosen>=0)
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
