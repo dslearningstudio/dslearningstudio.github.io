@@ -1,0 +1,15 @@
+.ds .scbook{margin:10px auto;line-height:1.6}
+.ds .scops{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.ds .scops button,.ds .scops select{border-radius:10px;border:1px solid #006e6d;font:600 16px system-ui;padding:9px 12px;max-width:100%;margin:0;min-height:44px;cursor:pointer}
+.ds .scops select{background:white;color:#103555}
+.ds .scops button[data-act=answers]{background:#ffdb88;color:#092e4b;border-color:#ffdb88}
+.ds .scops button:disabled{opacity:.45;cursor:default}
+.scpages{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:14px auto;text-align:center}
+.scpages strong{display:block;padding:6px;background:#e2f4f2;color:#005c5c}
+.scpages .scans strong{background:#fff2d4;color:#563600}
+.scview{overflow:auto;max-height:80vh;border:1px solid #c8dfe4;min-width:0}
+.ds .scview img{display:block;width:100%;height:auto;max-width:none;margin:0}
+.ds .scbook.magnify .scview img{width:1140px;max-width:none}
+.ds .scbook small{font-size:14px}
+@media(min-width:820px){.scbook.compare .scpages{grid-template-columns:repeat(2,minmax(0,1fr))}.scbook.compare .scview{max-height:70vh}}
+@media(max-width:600px){.ds .scops select{order:-1;width:100%}.ds .scops button{flex:auto;padding:8px;font-size:15px}.ds .scbook{margin-inline:-9px}.ds .scbook.compare .scview{max-height:43vh}}
