@@ -1,4 +1,4 @@
-const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0]).flat().concat(['Unit 1 Review & Assessment','Unit 2 Review & Assessment']),levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=sets.map(ch=>ch.flat().length);const key='dsPractice-guest-local-r2'
+const app=document.querySelector('#app'),books=['Basics','Essentials','Advanced'],names=Object.values(catalog[0]).flat().concat(['Unit 1 Review & Assessment','Unit 2 Review & Assessment']),levels=['Easy','Medium','Hard','Models & Reasoning','Graph Practice'],abc='ABCD',counts=sets.map(ch=>ch.flat().length);const key='dsFree-v3'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const button=(s,fn,cls='',attr='')=>'<button class="'+cls+'" onclick="'+fn+'" '+attr+'>'+s+'</button>'
 let run=null,id=null,book=0
@@ -15,14 +15,14 @@ function home(k=0,open=false){
  if(k===0)content+='<a lang="en" dir="ltr" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:12px 0;padding:13px 22px;background:#006e69;color:#fff;border-radius:12px;font:700 16px/1.45 Arial,sans-serif;text-decoration:none" href="https://dslearningstudio.etsy.com/listing/4648381555">Buy EST Math Basics on Etsy ↗</a><p class="unitnote">11 chapters · 2 mixed assessments · 756 questions</p>'
  content+=Object.entries(catalog[k]).map(([u,ls],i)=>'<details '+((open===true?i===0:open===i+1)?'open':'')+'><summary>'+esc(u)+'</summary>'+ls.map((s,j)=>{
  const ok=k===0&&i<2,c=(i===0?0:5)+j
- return button('<span>'+u.split(' ')[1]+'.'+(j+1)+'</span>'+esc(s)+'<span>'+(ok?counts[c]+' Q →':'قريبًا')+'</span>',ok?'pick('+c+')':'','lesson',ok?'':'disabled')
- }).join('')+(k===0?button('<span>★</span>Unit Review &amp; Assessment<span>20 Q →</span>','pick('+(11+i)+')','lesson review'):'')+'</details>').join('')
+ return button('<span>'+u.split(' ')[1]+'.'+(j+1)+'</span>'+esc(s)+'<span>'+(ok?(c>=3?'🔒 Member':'Free · '+counts[c]+' Q →'):'قريبًا')+'</span>',ok?'pick('+c+')':'','lesson',ok?'':'disabled')
+ }).join('')+(k===0?button('<span>★</span>Unit Review &amp; Assessment<span>🔒 Member</span>','pick('+(11+i)+')','lesson review'):'')+'</details>').join('')
  content+='<div class="shop"><small>DS LEARNING STUDIO</small><h2>EST I Math Prep Series</h2>'+[0,3].map(offset=>'<section class="edition"><h3 dir="rtl">'+(offset?'نسخة أمازون الورقية':'نسخة الطباعة المنزلية')+'</h3><small>'+(offset?'Amazon · Paperback':'Printable PDF')+'</small><div class="shelf">'+books.map((title,j)=>'<button class="mock" onclick="zoomCover('+(offset+j)+')"><span class="book3"><img alt="EST I Math '+title+'" src="est'+(offset+j)+'.jpg"></span>'+title+'</button>').join('')+'</div>'+(offset?'':'<p dir="rtl">الكتب الثلاثة متاحة للشراء كملفات PDF قابلة للطباعة.</p>')+'</section>').join('')+'<dialog id="zoom"><button onclick="this.parentNode.close()">إغلاق ×</button><img alt="Book cover"></dialog></div>'
  render(content)
 }
 function list(c,l){return l===-1?sets[c].flat():sets[c][l]}
 function label(c,i){if(c>=11)return "Mixed";return c===2&&i===3?levels[4]:levels[i]}
-function pick(c,l=0){
+function pick(c,l=0){if(c>=3){enter('/est-math.html?lesson='+c);return}
  const unit=c<5||c===11?1:2
  let n=list(c,l).length
  render(button('← All units','home(0,'+unit+')')+'<div class="panel"><small>EXTRA PRACTICE    /    '+number(c)+'</small><h2>'+esc(names[c])+'</h2><div class="actions">'+(c>=11?'<strong>Mixed assessment · 20 questions</strong>':[...sets[c].map((_,i)=>i),-1].map(i=>button(i===-1?'Full chapter':label(c,i),'pick('+c+','+i+')',i===l?'active':'')).join(''))+'</div><hr><h2>'+n+' questions · '+n*1.5+' minutes</h2><p>Extra practice • 90 seconds per question on average. You can skip, flag and revisit questions until you submit.</p><p dir="rtl">الوقت مستمر حتى لو أغلقت الصفحة. عند انتهاء الوقت تُصحَّح إجاباتك تلقائيًا. الأسئلة المتروكة بدون درجات.</p>'+button('ابدأ الحل  ·  Start test','begin('+c+','+l+')','start')+'</div>')
